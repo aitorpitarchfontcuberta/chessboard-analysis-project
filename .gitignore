@@ -1,1 +1,15 @@
+# Dades (descarregades de Roboflow)
 DATASET/
+
+# Entorn Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Pesos i sortides d'entrenament (pesats)
+RESULTATS/models/*
+!RESULTATS/models/.gitkeep
+runs/
+*.pt
+*.pth
