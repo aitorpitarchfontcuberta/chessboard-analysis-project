@@ -1,0 +1,126 @@
+{
+  "criteri": "etiqueta = id_coco - 1; s'exclou la categoria 0 'Chess-Pieces' (sense anotacions)",
+  "categoria_exclosa": {
+    "id_coco": 0,
+    "nom": "Chess-Pieces"
+  },
+  "classificador": {
+    "n_classes": 12,
+    "classes": [
+      {
+        "id_coco": 1,
+        "nom_coco": "black-bishop",
+        "etiqueta": 0,
+        "nom_catala": "alfil negre",
+        "abreviatura": "AN",
+        "tipus": "alfil",
+        "color": "negre"
+      },
+      {
+        "id_coco": 2,
+        "nom_coco": "black-king",
+        "etiqueta": 1,
+        "nom_catala": "rei negre",
+        "abreviatura": "RN",
+        "tipus": "rei",
+        "color": "negre"
+      },
+      {
+        "id_coco": 3,
+        "nom_coco": "black-knight",
+        "etiqueta": 2,
+        "nom_catala": "cavall negre",
+        "abreviatura": "CN",
+        "tipus": "cavall",
+        "color": "negre"
+      },
+      {
+        "id_coco": 4,
+        "nom_coco": "black-pawn",
+        "etiqueta": 3,
+        "nom_catala": "peó negre",
+        "abreviatura": "PN",
+        "tipus": "peó",
+        "color": "negre"
+      },
+      {
+        "id_coco": 5,
+        "nom_coco": "black-queen",
+        "etiqueta": 4,
+        "nom_catala": "dama negra",
+        "abreviatura": "DN",
+        "tipus": "dama",
+        "color": "negre"
+      },
+      {
+        "id_coco": 6,
+        "nom_coco": "black-rook",
+        "etiqueta": 5,
+        "nom_catala": "torre negra",
+        "abreviatura": "TN",
+        "tipus": "torre",
+        "color": "negre"
+      },
+      {
+        "id_coco": 7,
+        "nom_coco": "white-bishop",
+        "etiqueta": 6,
+        "nom_catala": "alfil blanc",
+        "abreviatura": "AB",
+        "tipus": "alfil",
+        "color": "blanc"
+      },
+      {
+        "id_coco": 8,
+        "nom_coco": "white-king",
+        "etiqueta": 7,
+        "nom_catala": "rei blanc",
+        "abreviatura": "RB",
+        "tipus": "rei",
+        "color": "blanc"
+      },
+      {
+        "id_coco": 9,
+        "nom_coco": "white-knight",
+        "etiqueta": 8,
+        "nom_catala": "cavall blanc",
+        "abreviatura": "CB",
+        "tipus": "cavall",
+        "color": "blanc"
+      },
+      {
+        "id_coco": 10,
+        "nom_coco": "white-pawn",
+        "etiqueta": 9,
+        "nom_catala": "peó blanc",
+        "abreviatura": "PB",
+        "tipus": "peó",
+        "color": "blanc"
+      },
+      {
+        "id_coco": 11,
+        "nom_coco": "white-queen",
+        "etiqueta": 10,
+        "nom_catala": "dama blanca",
+        "abreviatura": "DB",
+        "tipus": "dama",
+        "color": "blanc"
+      },
+      {
+        "id_coco": 12,
+        "nom_coco": "white-rook",
+        "etiqueta": 11,
+        "nom_catala": "torre blanca",
+        "abreviatura": "TB",
+        "tipus": "torre",
+        "color": "blanc"
+      }
+    ]
+  },
+  "detector": {
+    "n_classes": 1,
+    "etiqueta": 0,
+    "nom": "peça",
+    "criteri": "totes les caixes de les 12 classes es reassignen a la classe única"
+  }
+}

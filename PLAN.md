@@ -1,75 +1,148 @@
-# Plan del proyecto
+# Plan de desarrollo por fases
 
-Requisitos completos en [context.md](context.md). Este documento fija **qué se hace ahora** y **qué queda para después**.
+Requisitos completos del enunciado en [context.md](context.md). Normas de trabajo para Claude Code en [CLAUDE.md](CLAUDE.md).
+Cada fase es una sesión de trabajo autocontenida: se empieza leyendo este plan, se trabaja solo en la fase indicada y se termina
+cumpliendo **todos** sus criterios de aceptación, actualizando el informe y marcando las casillas.
 
-## Fase actual: clasificación de piezas (etapas 1 y 2)
+## Estado
 
-La etapa 1 es imprescindible para la clasificación: sin particiones ni recortes no se puede entrenar la CNN.
-También es lo que se pide para la **revisión intermedia** (particiones, primera CNN, curvas y errores).
+| Fase | Contenido | Estado |
+|---|---|---|
+| 0 | Entorno y verificación del dataset | Hecha |
+| 1 | Etapa 1: completar preparación de datos | Hecha |
+| 2A | Etapa 2: recortes + primera CNN + curvas | Pendiente |
+| 2B | Etapa 2: modificación justificada, evaluación en test, errores | Pendiente |
+| R | Preparar la revisión intermedia | Pendiente |
+| 3 | Etapa 3: localización y rectificación del tablero | Pendiente (tras clases de filtrado/Fourier/geometría) |
+| 4 | Etapa 4: detector de piezas (Colab) | Pendiente |
+| 5 | Etapa 5: integración y matriz 8×8 | Pendiente |
+| 6 | Informe final y preparación del oral | Pendiente |
 
-### Etapa 1 — Preparación de datos → [NOTEBOOKS/01_preparacio_dades.ipynb](NOTEBOOKS/01_preparacio_dades.ipynb)
+## Reglas comunes a todas las fases
 
-- [ ] Leer `_annotations.coco.json` y relacionar imágenes, categorías y anotaciones.
-- [ ] Mapeo explícito de 12 clases a 0–11 (excluir `Chess-Pieces`, id 0). Etiqueta «peça» para el detector (se deja preparada).
-- [ ] Exploración: desequilibrio de clases, tamaño de las cajas, piezas por imagen, ejemplos con cajas.
-- [ ] Comprobar dimensiones reales de las imágenes (no fiarse del JSON).
-- [x] Partición por grupos `Gxxx` **por orden del código**: G000–G072 train (14), G076–G083 val (3), G087–G099 test (3). Determinista, sin semilla.
-- [x] Comprobaciones: grupos disjuntos, 12 clases en cada partición, sin duplicados (nombre original, MD5 y hash perceptual dHash).
-- [x] Guardar el manifest en `RESULTATS/particions/manifest.csv` (fichero, nombre original, grupo, partición).
-- [x] Tabla para el informe: grupos, nº imágenes, nº piezas y distribución de clases por partición (70,8 / 14,5 / 14,6 % de imágenes).
-- Nota: test tiene algo más de piezas por imagen (23,8 frente a ~20,3) → posiblemente algo más difícil; tenerlo en cuenta al interpretar resultados.
-- Código: `CODI/dades/` (lectura COCO, particiones, transformaciones de coordenadas), `CODI/utils/` (visualización).
+- **Informe**: al cerrar cada fase, actualizar `INFORME/informe.md` (catalán, primera persona del plural, didáctico, citando
+  notebook y sección de cada resultado) y regenerar `INFORME/informe.docx` con
+  `.venv\Scripts\python -m CODI.informe.generar_informe`. Actualizar la tabla «Estat del projecte» y añadir preguntas al annex B.
+- **Notebooks**: deben ejecutarse de principio a fin sin errores (*Restart & Run All*) y quedar guardados **con sus salidas**.
+  El código reutilizable va en `CODI/`; el notebook lo llama y explica los resultados.
+- **Test**: solo se usa en las secciones de evaluación final de cada etapa. Nada se ajusta después de mirar test.
+- **Partición**: siempre leída de `RESULTATS/particions/manifest.csv`. Nunca se recalcula.
+- **Cierre de fase**: marcar casillas aquí, actualizar la tabla de estado, y terminar con un resumen breve
+  (qué se ha hecho, resultados clave, dudas abiertas, siguiente fase).
 
-### Etapa 2 — Clasificación → [NOTEBOOKS/02_classificacio_peces.ipynb](NOTEBOOKS/02_classificacio_peces.ipynb)
+---
 
-- [ ] Extraer recortes de la imagen **original**, después de partir, conservando la relación de aspecto (padding) → 64×64 o 96×96.
-- [ ] CNN de 12 clases **entrenada desde cero** (PyTorch, CPU).
-- [ ] Curvas de pérdida y accuracy en train/val.
-- [ ] Al menos **una modificación justificada** frente a la configuración inicial (data augmentation, regularización, arquitectura o desequilibrio de clases), con comparación controlada.
-- [ ] Elegir resolución (64 vs 96) y configuración con **validación**.
-- [ ] Evaluación final en test: accuracy, macro-F1, matriz de confusión.
-- [ ] Análisis de errores: confusiones de **tipo** vs de **color**, ejemplos.
-- [ ] Guardar modelo, mapeo de etiquetas y preprocesado en `RESULTATS/models/` (lo reutilizará la etapa 5).
-- Opcional: comparar con transfer learning.
-- Código: `CODI/classificacio/` (dataset de recortes, modelo, entrenamiento, métricas).
+## Fase 0 — Entorno y verificación
 
-## Fases posteriores (pendientes)
+- [x] Dataset v2 COCO descargado en `DATASET/train/` (2.077 imágenes, `_annotations.coco.json`).
+- [x] Nombres del JSON = ficheros en disco = filas del manifest (comprobado).
+- [x] Crear `.venv` con Python 3.12 e instalar `requirements.txt` (torch CPU según README). Resolver `WinError 1114` si aparece.
+- [x] Registrar el kernel **Python (PIV escacs)** y comprobar `import torch, cv2, docx`.
+- [x] Generar `INFORME/informe.docx` y comprobar que se abre.
 
-Se añadirán sus notebooks y carpetas de código cuando se empiecen.
+**Aceptación**: `.venv\Scripts\python -c "import torch, torchvision, cv2, docx; print(torch.__version__)"` funciona y
+`01_preparacio_dades.ipynb` se ejecuta entero sin errores.
 
-### Etapa 3 — Localización y rectificación del tablero
+*Hecho (2026-11-18)*: torch 2.14.1+cpu importa sin `WinError 1114` (no ha hecho falta copiar las DLL); el notebook 01
+se ejecuta sin errores y el manifest regenerado es idéntico al existente (mismo MD5). Nota: ejecutar nbconvert con
+`.venv\Scripts\jupyter-nbconvert.exe`; `.venv\Scripts\jupyter nbconvert` puede resolver el subcomando a otra
+instalación de Python del PATH (el kernel sigue siendo el del `.venv`).
 
-Notebook previsto: `03_localitzacio_tauler.ipynb` · código: `CODI/tauler/`. Empezar después de ver filtrado, Fourier y transformaciones geométricas en clase.
+## Fase 1 — Etapa 1: completar la preparación de datos
 
-- Fijar una muestra de 20 imágenes de validación (3 grupos, distintas densidades de piezas) **antes** de ajustar el método.
-- Histogramas de color/intensidad para seleccionar regiones.
-- Bordes + Hough, agrupación de líneas teniendo en cuenta la perspectiva, selección del cuadrilátero sin el marco.
-- Homografía con 4 esquinas → vista 512×512 con cuadrícula 8×8 superpuesta.
-- Perfiles de proyección y Fourier antes y después de rectificar.
-- Configuración inicial vs una variante (color, filtrado o criterio de regularidad).
-- Valoración visual correcto / parcial / incorrecto en 20 val + 20 test.
+Notebook `01_preparacio_dades.ipynb` · código `CODI/dades/`, `CODI/utils/`.
 
-### Etapa 4 — Detección de piezas
+- [x] §2 Mapeo explícito `id COCO → 0–11` (`id - 1`, excluyendo `0 · Chess-Pieces`) y versión «peça» (clase única) para el
+      detector. Definirlo **una sola vez** en `CODI/dades/etiquetes.py` (dict + nombres + abreviaturas TB/PN… de las diapositivas)
+      y guardarlo también como `RESULTATS/particions/etiquetes.json`.
+- [x] §3 Exploración: distribución de clases (absoluta y %), tamaño de las cajas (px y relativo a la imagen, por clase),
+      relación de aspecto de las cajas, nº de piezas por imagen (histograma, por partición). Guardar figuras en `RESULTATS/figures/`.
+- [x] §4 Ejemplos: 4–6 imágenes de grupos y particiones distintas con cajas y clases dibujadas (`CODI/utils/visualitzacio.py`).
+- [x] §6 Verificación de coordenadas: dimensiones reales de **todas** las imágenes frente al JSON (y orientación EXIF);
+      funciones en `CODI/dades/coordenades.py` para redimensionar con padding manteniendo aspecto y transformar cajas
+      (ida y vuelta), con comprobación numérica (ida+vuelta = identidad) y visual (cajas sobre imagen reducida a 640 px).
+- [x] Actualizar la tabla de estado del principio del notebook.
+- [x] Informe: secciones 2.2, 2.3 y 3 (parte de coordenadas); preguntas nuevas en el annex B.
 
-Notebook previsto: `04_deteccio_peces.ipynb` · código: `CODI/deteccio/`.
+**Aceptación**: notebook ejecutado de principio a fin con salidas; `etiquetes.json` creado; figuras de exploración y ejemplos
+guardadas e insertadas en el informe; test de ida y vuelta de coordenadas con error < 1e-6 px.
 
-- Detector de una sola clase «peça» con pesos preentrenados (p. ej. YOLO de Ultralytics, preentrenado en COCO; **no** un modelo entrenado con este dataset).
-- Entrenar en **Google Colab con GPU** (el equipo no tiene GPU NVIDIA), con el mismo manifest de particiones.
-- Elegir umbral de confianza y NMS con validación.
-- P, R, F1 con IoU ≥ 0,5, emparejamiento uno a uno; opcional mAP@0.5.
-- Analizar omisiones, duplicados y piezas capturadas fuera del tablero (= falsos positivos).
-- Instalar entonces `ultralytics` (o la librería que se elija) y añadirla a `requirements.txt`.
+## Fase 2A — Etapa 2: recortes, primera CNN y curvas
 
-### Etapa 5 — Integración
+Notebook `02_classificacio_peces.ipynb` (secciones 1–3) · código `CODI/classificacio/`.
 
-Notebook previsto: `05_integracio.ipynb` · código: `CODI/integracio/`.
+- [ ] Extracción de recortes desde la **imagen original** (nunca reducida), después de partir: caja ampliada con un pequeño
+      margen, padding hasta cuadrado (preservar aspecto), redimensionado a 64 y a 96 px. Cachear en disco
+      (`RESULTATS/retalls/` o similar, ignorado por git) para no releer las fotos de 3.000 px en cada época.
+      La función de recorte debe poder aplicarse luego a cajas del detector (etapa 5).
+- [ ] `Dataset` de PyTorch que lee el manifest + `etiquetes.json`; normalización calculada solo con train.
+- [ ] CNN pequeña entrenada **desde cero** (p. ej. 3–4 bloques conv-BN-ReLU-pool + clasificador), viable en CPU.
+      Semilla 42 en todo. Registrar tiempo por época.
+- [ ] Curvas de pérdida y accuracy (train y val) por época; guardar figura y el historial (CSV/JSON).
+- [ ] Primeros errores en validación: algunos ejemplos mal clasificados y matriz de confusión **de validación**.
+- [ ] Informe: sección 4.1 (recortes, arquitectura, entrenamiento), primeros resultados en 5 y preguntas en annex B.
 
-- Punto de apoyo de cada detección y filtrado por el cuadrilátero; mismo detector con y sin filtrado (P, R, F1).
-- Recortes del original y clasificación con la CNN de la etapa 2 (confianzas separadas).
-- Asignación a casillas con la homografía; criterio para conflictos y fronteras.
-- Matriz 8×8 (filas 0–7 de arriba abajo, columnas 0–7 de izquierda a derecha).
-- Sistema completo: P, R, F1 con IoU ≥ 0,5 y tipo + color correctos; propagación de errores entre etapas.
+**Aceptación**: entrenamiento reproducible desde el notebook; curvas y matriz de confusión de val guardadas; checkpoint del
+mejor modelo en `RESULTATS/models/`. **No se toca test.**
 
-### Cierre
+## Fase 2B — Etapa 2: modificación justificada y evaluación final
 
-- Informe por pareja (estructura en [context.md](context.md)) y preparación del oral.
+Notebook `02_classificacio_peces.ipynb` (secciones 4–7).
+
+- [ ] Al menos **una modificación justificada** frente a la configuración inicial, con comparación controlada (mismo
+      split, misma semilla, mismas épocas): data augmentation, regularización y/o tratamiento del desequilibrio (pérdida
+      ponderada o muestreo). Decidir con macro-F1 de **validación**.
+- [ ] Elegir resolución 64 vs 96 con validación (rendimiento, tiempo y memoria).
+- [ ] Evaluación final del modelo elegido en **test**: accuracy, macro-F1, F1 por clase, matriz de confusión.
+- [ ] Análisis de errores: separar confusiones de **tipo** y de **color**; mostrar ejemplos representativos.
+- [ ] Guardar modelo + mapeo de etiquetas + preprocesado (tamaño, margen, normalización) en `RESULTATS/models/`.
+- [ ] Opcional: transfer learning como comparación adicional.
+- [ ] Informe: secciones 4.1, 5 y 6 (clasificación); preguntas en annex B.
+
+## Fase R — Revisión intermedia
+
+- [ ] Añadir al informe una sección «Guia per a la revisió intermèdia» (qué enseñar y en qué orden, qué decisiones defender,
+      dificultades y plan para terminar).
+- [ ] Revisar que notebooks 01 y 02 se ejecutan limpios.
+
+## Fase 3 — Etapa 3: localización y rectificación del tablero
+
+Notebook `03_localitzacio_tauler.ipynb` · código `CODI/tauler/`. Empezar tras ver filtrado, Fourier y transformaciones geométricas.
+
+- [ ] Fijar **antes** de ajustar nada una muestra de 20 imágenes de validación (3 grupos, densidades distintas) y guardarla.
+- [ ] Histogramas de color/intensidad para seleccionar regiones.
+- [ ] Bordes + Hough, agrupación de líneas considerando la perspectiva, selección del cuadrilátero sin el marco.
+- [ ] Homografía con 4 esquinas → vista 512×512 con cuadrícula 8×8 superpuesta.
+- [ ] Perfiles de proyección y Fourier antes y después de rectificar.
+- [ ] Configuración inicial vs una variante (color, filtrado o criterio de regularidad).
+- [ ] Valoración visual correcto/parcial/incorrecto en 20 val + 20 test.
+- [ ] Informe: 4.2, 5, 6.
+
+## Fase 4 — Etapa 4: detección de piezas
+
+Notebook `04_deteccio_peces.ipynb` · código `CODI/deteccio/`. Entrenamiento en **Google Colab con GPU**.
+
+- [ ] Detector de una clase «peça» con pesos preentrenados (p. ej. YOLO de Ultralytics preentrenado en COCO; **no** un modelo
+      ya entrenado con este dataset). Exportar los datos al formato del detector usando el mismo manifest.
+- [ ] Documentar arquitectura, resolución, pesos iniciales, augmentations y configuración.
+- [ ] Umbral de confianza y NMS elegidos con validación.
+- [ ] P, R, F1 con IoU ≥ 0,5 y emparejamiento uno a uno (implementación propia en `CODI/deteccio/metriques.py`); opcional mAP@0.5.
+- [ ] Omisiones, duplicados y detecciones de piezas capturadas.
+- [ ] Informe: 4.3, 5, 6.
+
+## Fase 5 — Etapa 5: integración
+
+Notebook `05_integracio.ipynb` · código `CODI/integracio/`.
+
+- [ ] Punto de apoyo por detección y filtrado por el cuadrilátero; mismo detector con y sin filtrado (P, R, F1).
+- [ ] Recortes del original con el procedimiento de la etapa 2 y clasificación (confianzas separadas).
+- [ ] Asignación a casillas con la homografía; criterio para conflictos y fronteras.
+- [ ] Matriz 8×8 (filas 0–7 de arriba abajo, columnas 0–7 de izquierda a derecha) con ejemplos visuales.
+- [ ] Sistema completo: P, R, F1 con IoU ≥ 0,5 y tipo + color correctos; propagación de errores entre etapas.
+- [ ] Informe: 4.4, 5, 6 y esquema del sistema en la sección 1.
+
+## Fase 6 — Informe final y oral
+
+- [ ] Completar las 8 secciones del informe final, resumir los requadres didácticos, revisar coherencia de cifras.
+- [ ] Contribuciones de cada miembro, citas de datos, código y modelos.
+- [ ] Batería de preguntas del annex B revisada para el oral individual.

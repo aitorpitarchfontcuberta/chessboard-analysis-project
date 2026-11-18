@@ -8,6 +8,8 @@ ANOTACIONS_COCO = DATASET / "_annotations.coco.json"
 
 RESULTATS = ARREL / "RESULTATS"
 PARTICIONS = RESULTATS / "particions"   # manifest CSV/JSON de la partició
+MANIFEST = PARTICIONS / "manifest.csv"  # partició oficial: no es recalcula mai
+ETIQUETES = PARTICIONS / "etiquetes.json"  # mapatge id COCO -> 0–11 i classe única «peça»
 FIGURES = RESULTATS / "figures"         # figures per a l'informe
 MODELS = RESULTATS / "models"           # pesos entrenats (no es pugen a git)
 

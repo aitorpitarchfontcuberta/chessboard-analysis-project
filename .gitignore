@@ -11,5 +11,11 @@ __pycache__/
 RESULTATS/models/*
 !RESULTATS/models/.gitkeep
 runs/
+
+# Retalls cachejats per al classificador (es regeneren des del dataset)
+RESULTATS/retalls/
+
+# Fitxers temporals de Word
+INFORME/~$*
 *.pt
 *.pth

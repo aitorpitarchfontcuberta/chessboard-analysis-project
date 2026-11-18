@@ -1,0 +1,330 @@
+"""Genera INFORME/informe.docx a partir d'INFORME/informe.md.
+
+La font de l'informe és el Markdown (fàcil d'editar i de versionar amb git); el Word es regenera sempre
+des d'aquí. No editeu el .docx a mà: els canvis es perdrien en la següent generació.
+
+Ús (des de l'arrel del projecte):
+    .venv\\Scripts\\python -m CODI.informe.generar_informe
+
+Markdown admès (subconjunt deliberadament petit):
+    Bloc inicial de metadades entre línies '---' (titol, subtitol, autors, assignatura, centre, curs)
+    # / ## / ### / ####          títols de nivell 1-4
+    paràgrafs                    línies consecutives s'uneixen en un sol paràgraf
+    - element / 1. element       llistes (un nivell; amb dos espais davant, segon nivell)
+    > text                       requadre didàctic («Per entendre-ho»)
+    | a | b |                    taules (la segona fila amb --- és el separador)
+    ![peu de figura](ruta)       imatge (ruta relativa a l'arrel del projecte), amb peu numerat
+    ```                          blocs de codi
+    [[SALT]]                     salt de pàgina
+    **negreta**, *cursiva*, `codi`, [text](url)
+"""
+import re
+import sys
+from datetime import date
+from pathlib import Path
+
+from docx import Document
+from docx.enum.section import WD_SECTION
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt, RGBColor
+
+ARREL = Path(__file__).resolve().parents[2]
+FONT_MD = ARREL / "INFORME" / "informe.md"
+SORTIDA = ARREL / "INFORME" / "informe.docx"
+
+COLOR_TITOL = RGBColor(0x1F, 0x3A, 0x5F)
+COLOR_REQUADRE = "EAF1F8"
+COLOR_CAPCALERA = "D9E2EC"
+AMPLADA_UTIL_CM = 16.0  # A4 (21 cm) amb marges de 2,5 cm
+
+
+# ---------------------------------------------------------------- utilitats XML
+
+def _ombrejat(cel_o_par, color_hex):
+    """Color de fons per a una cel·la de taula o un paràgraf."""
+    propietats = cel_o_par._tc.get_or_add_tcPr() if hasattr(cel_o_par, "_tc") else cel_o_par._p.get_or_add_pPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), color_hex)
+    propietats.append(shd)
+
+
+def _vora_esquerra(paragraf, color_hex="1F3A5F", gruix=18):
+    pPr = paragraf._p.get_or_add_pPr()
+    vores = OxmlElement("w:pBdr")
+    esq = OxmlElement("w:left")
+    esq.set(qn("w:val"), "single")
+    esq.set(qn("w:sz"), str(gruix))
+    esq.set(qn("w:space"), "8")
+    esq.set(qn("w:color"), color_hex)
+    vores.append(esq)
+    pPr.append(vores)
+
+
+def _camp(paragraf, instruccio, text_provisional=""):
+    """Insereix un camp de Word (índex, número de pàgina...)."""
+    run = paragraf.add_run()
+    inici = OxmlElement("w:fldChar"); inici.set(qn("w:fldCharType"), "begin")
+    instr = OxmlElement("w:instrText"); instr.set(qn("xml:space"), "preserve"); instr.text = instruccio
+    sep = OxmlElement("w:fldChar"); sep.set(qn("w:fldCharType"), "separate")
+    run._r.append(inici); run._r.append(instr); run._r.append(sep)
+    run_text = paragraf.add_run(text_provisional)
+    final = OxmlElement("w:fldChar"); final.set(qn("w:fldCharType"), "end")
+    run_text._r.append(final)
+
+
+def _hipervincle(paragraf, url, text):
+    rel_id = paragraf.part.relate_to(url, "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
+                                     is_external=True)
+    h = OxmlElement("w:hyperlink"); h.set(qn("r:id"), rel_id)
+    r = OxmlElement("w:r"); rPr = OxmlElement("w:rPr")
+    c = OxmlElement("w:color"); c.set(qn("w:val"), "1F5FA8"); rPr.append(c)
+    u = OxmlElement("w:u"); u.set(qn("w:val"), "single"); rPr.append(u)
+    r.append(rPr)
+    t = OxmlElement("w:t"); t.set(qn("xml:space"), "preserve"); t.text = text; r.append(t)
+    h.append(r)
+    paragraf._p.append(h)
+
+
+# ---------------------------------------------------------------- text en línia
+
+PATRO_INLINE = re.compile(r"(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))")
+
+
+def afegir_text(paragraf, text, mida=None):
+    for tros in PATRO_INLINE.split(text):
+        if not tros:
+            continue
+        if tros.startswith("**") and tros.endswith("**"):
+            run = paragraf.add_run(tros[2:-2]); run.bold = True
+        elif tros.startswith("`") and tros.endswith("`"):
+            run = paragraf.add_run(tros[1:-1]); run.font.name = "Consolas"; run.font.size = Pt(9.5)
+            run.font.color.rgb = RGBColor(0x8B, 0x1A, 0x1A)
+        elif tros.startswith("[") and "](" in tros:
+            etiqueta, url = re.match(r"\[([^\]]+)\]\(([^)]+)\)", tros).groups()
+            if url.startswith("http"):
+                _hipervincle(paragraf, url, etiqueta); continue
+            run = paragraf.add_run(etiqueta); run.font.name = "Consolas"; run.font.size = Pt(9.5)
+        elif tros.startswith("*") and tros.endswith("*") and len(tros) > 2:
+            run = paragraf.add_run(tros[1:-1]); run.italic = True
+        else:
+            run = paragraf.add_run(tros)
+        if mida:
+            run.font.size = mida
+
+
+# ---------------------------------------------------------------- estils
+
+def preparar_estils(doc):
+    normal = doc.styles["Normal"]
+    normal.font.name = "Calibri"; normal.font.size = Pt(11)
+    normal.element.rPr.rFonts.set(qn("w:eastAsia"), "Calibri")
+    normal.paragraph_format.space_after = Pt(6)
+    normal.paragraph_format.line_spacing = 1.15
+    for nivell, mida in [(1, 16), (2, 13.5), (3, 12), (4, 11)]:
+        est = doc.styles[f"Heading {nivell}"]
+        est.font.name = "Calibri"; est.font.size = Pt(mida); est.font.bold = True
+        est.font.color.rgb = COLOR_TITOL
+        est.paragraph_format.space_before = Pt(18 if nivell == 1 else 12)
+        est.paragraph_format.space_after = Pt(6)
+        est.paragraph_format.keep_with_next = True
+    for sec in doc.sections:
+        sec.top_margin = sec.bottom_margin = Cm(2.5)
+        sec.left_margin = sec.right_margin = Cm(2.5)
+
+
+def portada(doc, meta):
+    for _ in range(6):
+        doc.add_paragraph()
+    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run(meta.get("assignatura", "")); r.font.size = Pt(12); r.font.color.rgb = COLOR_TITOL
+    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run(meta.get("titol", "Informe")); r.bold = True; r.font.size = Pt(26); r.font.color.rgb = COLOR_TITOL
+    if meta.get("subtitol"):
+        p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r = p.add_run(meta["subtitol"]); r.font.size = Pt(14); r.italic = True
+    for _ in range(8):
+        doc.add_paragraph()
+    for clau in ["autors", "centre", "curs"]:
+        if meta.get(clau):
+            p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            r = p.add_run(meta[clau]); r.font.size = Pt(12); r.bold = clau == "autors"
+    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run(f"Versió de treball · generada el {date.today().strftime('%d/%m/%Y')}")
+    r.font.size = Pt(9); r.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
+    p.add_run().add_break(WD_BREAK.PAGE)
+
+    doc.add_paragraph("Índex", style="Heading 1")
+    p = doc.add_paragraph()
+    _camp(p, 'TOC \\o "1-3" \\h \\z \\u',
+          "Obriu el document a Word i premeu F9 (o clic dret → Actualitza el camp) per generar l'índex.")
+    p.add_run().add_break(WD_BREAK.PAGE)
+
+
+def peu_de_pagina(doc):
+    for sec in doc.sections:
+        p = sec.footer.paragraphs[0]; p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        _camp(p, "PAGE", "1")
+
+
+# ---------------------------------------------------------------- blocs
+
+def taula(doc, files):
+    capcalera = [c.strip() for c in files[0].strip().strip("|").split("|")]
+    cos = [[c.strip() for c in f.strip().strip("|").split("|")] for f in files[2:]]
+    t = doc.add_table(rows=1 + len(cos), cols=len(capcalera))
+    t.style = "Table Grid"; t.alignment = WD_TABLE_ALIGNMENT.CENTER
+    amplada = Cm(AMPLADA_UTIL_CM / len(capcalera))
+    for i, fila in enumerate([capcalera] + cos):
+        for j in range(len(capcalera)):
+            cel = t.rows[i].cells[j]; cel.width = amplada
+            par = cel.paragraphs[0]; par.paragraph_format.space_after = Pt(0)
+            afegir_text(par, fila[j] if j < len(fila) else "", mida=Pt(9.5))
+            if i == 0:
+                for run in par.runs:
+                    run.bold = True
+                _ombrejat(cel, COLOR_CAPCALERA)
+    doc.add_paragraph().paragraph_format.space_after = Pt(2)
+
+
+class Comptador:
+    figures = 0
+
+
+def imatge(doc, peu, ruta):
+    ruta_abs = (ARREL / ruta).resolve()
+    if not ruta_abs.exists():
+        p = doc.add_paragraph(); r = p.add_run(f"[Figura pendent: {ruta}]"); r.italic = True
+        r.font.color.rgb = RGBColor(0xB0, 0x00, 0x00)
+        return
+    Comptador.figures += 1
+    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.add_run().add_picture(str(ruta_abs), width=Cm(15))
+    p.paragraph_format.keep_with_next = True
+    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run(f"Figura {Comptador.figures}. "); r.bold = True; r.font.size = Pt(9.5)
+    afegir_text(p, peu, mida=Pt(9.5))
+
+
+def requadre(doc, linies):
+    for k, linia in enumerate(linies):
+        p = doc.add_paragraph()
+        _ombrejat(p, COLOR_REQUADRE); _vora_esquerra(p)
+        p.paragraph_format.left_indent = Cm(0.3)
+        p.paragraph_format.space_after = Pt(0 if k < len(linies) - 1 else 8)
+        afegir_text(p, linia)
+
+
+def codi(doc, linies):
+    p = doc.add_paragraph(); _ombrejat(p, "F3F3F3")
+    for k, l in enumerate(linies):
+        r = p.add_run(l); r.font.name = "Consolas"; r.font.size = Pt(9)
+        if k < len(linies) - 1:
+            r.add_break()
+
+
+# ---------------------------------------------------------------- parser
+
+def llegir_metadades(linies):
+    meta = {}
+    if linies and linies[0].strip() == "---":
+        fi = linies.index("---", 1)
+        for l in linies[1:fi]:
+            if ":" in l:
+                k, v = l.split(":", 1); meta[k.strip()] = v.strip()
+        linies = linies[fi + 1:]
+    return meta, linies
+
+
+def generar(font=FONT_MD, sortida=SORTIDA):
+    linies = Path(font).read_text(encoding="utf-8").splitlines()
+    linies = [l.rstrip() for l in linies]
+    meta, linies = llegir_metadades(linies)
+
+    doc = Document()
+    preparar_estils(doc)
+    portada(doc, meta)
+    peu_de_pagina(doc)
+
+    i, paragraf = 0, []
+
+    def buidar():
+        if paragraf:
+            afegir_text(doc.add_paragraph(), " ".join(paragraf)); paragraf.clear()
+
+    while i < len(linies):
+        l = linies[i]
+        if l.startswith("<!--"):                         # comentaris (notes per a Claude Code)
+            while "-->" not in linies[i]:
+                i += 1
+            i += 1; continue
+        if not l.strip():
+            buidar(); i += 1; continue
+        if l.strip() == "[[SALT]]":
+            buidar(); doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE); i += 1; continue
+        m = re.match(r"^(#{1,4})\s+(.*)", l)
+        if m:
+            buidar(); doc.add_heading(m.group(2), level=len(m.group(1))); i += 1; continue
+        if l.startswith("```"):
+            buidar(); bloc = []; i += 1
+            while not linies[i].startswith("```"):
+                bloc.append(linies[i]); i += 1
+            codi(doc, bloc); i += 1; continue
+        if l.startswith(">"):
+            buidar(); bloc = []
+            while i < len(linies) and linies[i].startswith(">"):
+                bloc.append(linies[i][1:].strip()); i += 1
+            # línies buides dins del requadre separen paràgrafs
+            paragrafs, actual = [], []
+            for b in bloc:
+                if b:
+                    actual.append(b)
+                elif actual:
+                    paragrafs.append(" ".join(actual)); actual = []
+            if actual:
+                paragrafs.append(" ".join(actual))
+            requadre(doc, paragrafs); continue
+        if l.startswith("|"):
+            buidar(); bloc = []
+            while i < len(linies) and linies[i].startswith("|"):
+                bloc.append(linies[i]); i += 1
+            taula(doc, bloc); continue
+        m = re.match(r"^!\[(.*)\]\((.*)\)\s*$", l)
+        if m:
+            buidar(); imatge(doc, m.group(1), m.group(2)); i += 1; continue
+        m = re.match(r"^(\s*)([-*]|\d+\.)\s+(.*)", l)
+        if m:
+            buidar()
+            nivell = 2 if len(m.group(1)) >= 2 else 1
+            numerat = m.group(2)[0].isdigit()
+            text = m.group(3); i += 1
+            while i < len(linies) and linies[i].startswith("   ") and not re.match(r"^\s*([-*]|\d+\.)\s", linies[i]):
+                text += " " + linies[i].strip(); i += 1
+            if numerat:
+                # numeració escrita a mà: els estils de llista numerada de Word continuen el comptatge
+                # d'una llista a la següent, i així cada llista comença pel número que diu el Markdown
+                p = doc.add_paragraph()
+                p.paragraph_format.left_indent = Cm(0.63 * nivell)
+                p.paragraph_format.first_line_indent = Cm(-0.63)
+                p.add_run(m.group(2) + "\t")
+            else:
+                p = doc.add_paragraph(style="List Bullet" if nivell == 1 else "List Bullet 2")
+            p.paragraph_format.space_after = Pt(2)
+            afegir_text(p, text); continue
+        paragraf.append(l.strip()); i += 1
+    buidar()
+
+    sortida = Path(sortida)
+    sortida.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(sortida)
+    return sortida
+
+
+if __name__ == "__main__":
+    font = Path(sys.argv[1]) if len(sys.argv) > 1 else FONT_MD
+    sortida = Path(sys.argv[2]) if len(sys.argv) > 2 else SORTIDA
+    print("Informe generat a", generar(font, sortida))

@@ -1,8 +1,8 @@
 # Anàlisi automàtica d'un tauler d'escacs — PIV (UPC)
 
-Requisits de l'enunciat resumits a [context.md](context.md). Pla de treball a [PLAN.md](PLAN.md).
+Requisits de l'enunciat resumits a [context.md](context.md). Pla de treball per fases a [PLAN.md](PLAN.md) i normes per a Claude Code a [CLAUDE.md](CLAUDE.md).
 
-Fase actual: etapes 1 (preparació) i 2 (classificació). La resta s'afegirà segons el pla.
+L'informe es redacta a `INFORME/informe.md` i es genera en Word amb `.venv\Scripts\python -m CODI.informe.generar_informe` (sortida: `INFORME/informe.docx`).
 
 ## Estructura
 
@@ -17,6 +17,8 @@ CODI/          Codi Python reutilitzable que importen els notebooks
   dades/         Lectura COCO, particions, retalls, transformacions de coordenades
   classificacio/ CNN de 12 classes
   utils/         Visualització i utilitats comunes
+  informe/       Generador del Word de l'informe a partir del Markdown
+INFORME/       informe.md (font) i informe.docx (generat)
 RESULTATS/
   particions/    Manifest de la partició (es puja a git)
   figures/       Figures per a l'informe

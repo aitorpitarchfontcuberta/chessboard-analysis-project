@@ -16,5 +16,6 @@ tqdm==4.70.1
 jupyterlab==4.6.4
 ipykernel==7.4.0
 ipywidgets==8.1.9
+python-docx==1.2.0   # generació de INFORME/informe.docx
 # Només Windows: runtime de Visual C++ (cal copiar les DLL a torch/lib, veure README.md)
 msvc-runtime; sys_platform == "win32"
