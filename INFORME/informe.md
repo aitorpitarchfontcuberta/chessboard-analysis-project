@@ -45,7 +45,7 @@ El codi reutilitzable que criden els notebooks és a la carpeta `CODI/` (un subp
 |---|---|---|---|
 | 0 | Entorn i verificació del dataset | Fet: entorn `.venv` (Python 3.12, PyTorch CPU) i dataset verificats | — |
 | 1 | Preparació de dades | Fet: mapatge d'etiquetes, exploració, exemples, particions i verificació de coordenades | 01 |
-| 2 | Classificació (CNN) | Pendent | 02 |
+| 2 | Classificació (CNN) | En curs: fase 2A feta (retalls, CNN base a 96 i 64 px, corbes, primers errors a validació); falta la fase 2B (modificació, resolució final i test) | 02 |
 | 3 | Localització del tauler | Pendent | 03 |
 | 4 | Detecció de peces | Pendent | 04 |
 | 5 | Integració i 8 × 8 | Pendent | 05 |
@@ -350,7 +350,84 @@ A 640 × 640 i a 640 × 480 les caixes s'ajusten a les peces igual que a l'origi
 
 ## 4.1 Classificador de peces
 
-[Pendent · Fase 2: extracció de retalls (relació d'aspecte, marges, mida), arquitectura de la CNN, funció de pèrdua, optimitzador i hiperparàmetres.]
+### Extracció de retalls
+
+El classificador rep el **retall** d'una sola peça. Hem extret un retall per a cada una de les 43.142 caixes anotades seguint aquest procediment (`NOTEBOOKS/02_classificacio_peces.ipynb` §1.2), implementat a `CODI/classificacio/retalls.py`:
+
+1. **Marge**: ampliem la caixa un 10 % de l'amplada a cada costat i un 10 % de l'alçada a dalt i a baix.
+2. **Retall de la imatge original**, mai d'una còpia reduïda. A l'etapa 1 vam veure que el costat llarg de les caixes fa entre 101 i 521 px a l'original, mentre que amb la foto reduïda a 640 px una peça típica en faria només 26 d'amplada (secció 2.3).
+3. **Quadrat sense deformar**: completem el retall amb gris (114, 114, 114) fins a fer-lo quadrat i el reduïm a 64 × 64 o 96 × 96 amb interpolació `INTER_AREA`. Reutilitzem la mateixa funció de redimensionat amb marges de la secció 3.1.
+
+Els retalls es fan **després de partir**: cada retall hereta la partició de la seva foto segons el manifest oficial. Hem comprovat que hi ha exactament un retall per caixa, que cada retall és a la partició de la seva imatge, que cap grup no queda repartit i que les 12 classes són a totes tres particions (§1.5). La funció de retall accepta **qualsevol caixa**, de manera que a l'etapa 5 l'aplicarem tal qual a les caixes del detector.
+
+> **Per entendre-ho · INTER_AREA.** Quan reduïm una imatge, cada píxel nou correspon a diversos píxels de l'original. Els mètodes d'interpolació més simples (veí més proper, bilineal) només miren uns pocs d'aquests píxels i poden produir *aliasing*: patrons falsos o vores dentades, sobretot en detalls fins com la creu del rei. `INTER_AREA` fa la mitjana de tots els píxels de l'original que cauen dins cada píxel nou, que és el que recomana OpenCV per reduir.
+
+**Per què un marge del 10 %** (§1.3). Hem comparat visualment retalls amb marges de 0, 5, 10 i 20 % i hem mesurat, en 300 imatges de train, quina fracció del retall queda coberta per caixes d'altres peces:
+
+| Marge | Costat llarg de la peça en un retall de 96 px | Fracció mitjana coberta per altres caixes | Retalls amb > 10 % d'altres caixes |
+|---|---|---|---|
+| 0 % | 96,0 px | 0,144 | 43,6 % |
+| 5 % | 87,3 px | 0,152 | 47,4 % |
+| 10 % | 80,0 px | 0,160 | 50,7 % |
+| 20 % | 68,6 px | 0,174 | 56,5 % |
+
+![Retalls de 96 px de sis peces de train amb marges de 0, 5, 10 i 20 %.](RESULTATS/figures/retalls_marges.png)
+
+Sense marge, la peça toca les vores del retall (a l'exemple del rei negre, la creu queda just al límit). A l'etapa 5 retallarem caixes del detector, que no seran exactes, i un marge petit evita que una caixa una mica justa talli la peça. Cada punt de marge, però, fa entrar més peces veïnes i resta resolució a la peça. Amb el 10 %, la fracció coberta per altres caixes només passa de 0,144 a 0,160 i la peça encara ocupa 80 dels 96 px. És una decisió de preprocessament presa amb train i inspecció visual; si a la fase 2B veiem errors deguts a peces veïnes, la revisarem amb una comparació controlada.
+
+Un detall important de la taula: fins i tot sense marge, un 43,6 % dels retalls tenen més d'un 10 % de la superfície coberta per altres caixes. És la perspectiva: les caixes de peces properes se solapen, i el classificador haurà d'aprendre a decidir per la peça del centre.
+
+**64 o 96 px** (§1.4). Amb el marge del 10 %, la peça ocupa uns 80 px en un retall de 96 i uns 53 en un de 64. Com que el costat llarg té una mediana de 200 px a l'original, en els dos casos reduïm (×2,5 o ×3,8). A 64 px es perd detall fi (la creu del rei, la corona de la dama, el tall de l'alfil), però l'entrenament és més ràpid i ocupa menys memòria. Ho hem comparat entrenant la mateixa xarxa a les dues mides (secció 5.1).
+
+![La mateixa peça a l'original (amb el marge del 10 %), a 96 × 96 i a 64 × 64.](RESULTATS/figures/retalls_64_vs_96.png)
+
+Per no llegir les fotos de 3.000 px a cada època, els retalls es generen una sola vegada i es desen a `RESULTATS/retalls/`: un índex CSV per partició (retall → imatge, grup, etiqueta 0–11 i caixa original) i un array `N × mida × mida × 3` per partició i mida (§1.5).
+
+### Normalització
+
+A l'entrada de la xarxa, a cada canal R, G i B li restem la seva mitjana i el dividim per la seva desviació estàndard, perquè els valors estiguin centrats a 0 i amb una escala semblant. Aquestes estadístiques les hem calculat **només amb els retalls de train** i les hem desades a `RESULTATS/models/normalitzacio_96px.json` (i `_64px`), perquè l'etapa 5 apliqui exactament la mateixa transformació als retalls del detector (§2.1). Calcular-les amb validació o test seria una petita fuita de dades.
+
+### Arquitectura de la CNN
+
+Hem dissenyat una CNN petita i l'hem entrenada **des de zero** (sense pesos preentrenats), tal com demana l'enunciat (`CODI/classificacio/model.py`, `NOTEBOOKS/02_classificacio_peces.ipynb` §2.2):
+
+| Capa | Operació | Sortida (retall de 96 px) |
+|---|---|---|
+| Entrada | retall RGB normalitzat | 3 × 96 × 96 |
+| Bloc 1 | Conv 3 × 3 (16 filtres) → BatchNorm → ReLU → MaxPool 2 × 2 | 16 × 48 × 48 |
+| Bloc 2 | Conv 3 × 3 (32 filtres) → BatchNorm → ReLU → MaxPool 2 × 2 | 32 × 24 × 24 |
+| Bloc 3 | Conv 3 × 3 (64 filtres) → BatchNorm → ReLU → MaxPool 2 × 2 | 64 × 12 × 12 |
+| Bloc 4 | Conv 3 × 3 (128 filtres) → BatchNorm → ReLU → MaxPool 2 × 2 | 128 × 6 × 6 |
+| Classificador | mitjana global de cada mapa → capa lineal 128 → 12 | 12 logits |
+
+En total té **99.228 paràmetres**. Cada bloc divideix la mida espacial per 2 i duplica el nombre de filtres: les primeres capes responen a vores i colors, i les últimes a parts de peça. La **mitjana global** (*global average pooling*) resumeix cada un dels 128 mapes finals en un sol número; així la xarxa té pocs paràmetres (menys risc de sobreajust) i la mateixa arquitectura serveix per a 64 i 96 px.
+
+> **Per entendre-ho · què és una CNN.** Una xarxa convolucional aplica a la imatge uns **filtres** petits (aquí de 3 × 3 píxels) que llisquen per tota la imatge i en cada posició calculen una suma ponderada dels píxels veïns. Els pesos dels filtres no els dissenyem nosaltres: la xarxa els **aprèn** durant l'entrenament. Com que el mateix filtre s'aplica a tot arreu, la xarxa detecta un patró (una vora, una corba, la crin d'un cavall) sigui on sigui dins el retall. Entre bloc i bloc, el *max pooling* es queda el valor màxim de cada finestra de 2 × 2: redueix la mida a la meitat i fa que les capes següents «vegin» una zona més gran de la imatge. La ReLU (posar a zero els valors negatius) és la no-linealitat que permet a la xarxa combinar els patrons en formes cada vegada més complexes.
+
+> **Per entendre-ho · batch normalization.** Durant l'entrenament, la distribució de les sortides de cada capa canvia contínuament perquè els pesos de les capes anteriors canvien. La BatchNorm normalitza cada canal amb la mitjana i la desviació **del lot** actual i després hi aplica una escala i un desplaçament que també s'aprenen. Això fa l'entrenament més estable i permet taxes d'aprenentatge més altes. Té un detall important: durant l'entrenament fa servir les estadístiques del lot, però en avaluar fa servir unes mitjanes acumulades durant l'entrenament; per això cal posar el model en mode avaluació (`model.eval()`) abans de predir. Com que la BatchNorm ja aprèn un desplaçament, les convolucions que la precedeixen no porten biaix.
+
+**Per què aquesta mida de xarxa.** Hem mesurat el temps d'un pas d'entrenament amb un lot de 128 retalls de 96 px per a aquesta xarxa i per a una amb el doble de filtres a cada bloc (§2.2): la petita necessita 0,531 s per lot (≈ 2,1 min per època de train estimats) i la gran, amb 391.980 paràmetres, 1,392 s per lot (≈ 5,4 min). Hem triat la petita perquè la fase 2B requereix diverses comparacions controlades i tot s'entrena a CPU. Les corbes (secció 5.1) mostren que té capacitat de sobres: arriba al 99,8 % d'accuracy a train.
+
+### Entrenament (configuració base)
+
+Aquesta és la **configuració de referència** amb què compararem les modificacions de la fase 2B; per això és deliberadament simple, **sense augmentació de dades ni pesos de classe** (§2.3):
+
+| Paràmetre | Valor |
+|---|---|
+| Funció de pèrdua | entropia creuada, sense pesos de classe |
+| Optimitzador | Adam, taxa d'aprenentatge 10⁻³ constant |
+| Mida del lot | 128 retalls |
+| Èpoques | màxim 30, amb parada anticipada si la macro-F1 de validació no millora en 5 èpoques |
+| Selecció del checkpoint | millor macro-F1 de validació |
+| Llavor | 42 (pesos inicials i ordre dels lots); algorismes deterministes de PyTorch |
+
+> **Per entendre-ho · la funció de pèrdua (entropia creuada).** La xarxa dona 12 puntuacions (*logits*) i la **softmax** les converteix en 12 probabilitats que sumen 1. L'entropia creuada val −log(p), on p és la probabilitat que la xarxa ha donat a la classe **correcta**: si p = 0,99, la pèrdua és 0,01; si p = 0,5, és 0,69; si p = 0,01, és 4,6. Per tant, no només penalitza equivocar-se, sinó també encertar amb poca seguretat. Entrenar és ajustar els pesos (amb l'optimitzador Adam, a partir dels gradients) per fer baixar la pèrdua mitjana de train.
+
+> **Per entendre-ho · la macro-F1.** Per a cada classe, la **precisió** és la fracció de les prediccions d'aquesta classe que són correctes i el **recall**, la fracció dels exemples d'aquesta classe que la xarxa troba. La **F1** combina totes dues (és la seva mitjana harmònica): només és alta si totes dues ho són. La **macro-F1** és la mitjana de les 12 F1 **sense ponderar per la freqüència**: fallar la meitat de les dames blanques (130 retalls a validació) la fa baixar tant com fallar la meitat dels peons blancs (1.674). Per això triem el checkpoint per macro-F1 i no per accuracy, que en un dataset on els peons són el 51 % podria millorar encara que empitjoressin les classes petites.
+
+Hem guardat el checkpoint de la millor època a `RESULTATS/models/cnn_base_96px.pt`, i al costat un JSON amb la configuració completa (arquitectura, preprocessament amb la mida, el marge i la normalització, paràmetres d'entrenament, millor època i mètriques de validació), de manera que l'etapa 5 pugui reproduir exactament el preprocessament. L'historial per època és a `RESULTATS/historials/cnn_base_96px.csv`.
+
+Per fer viable l'entrenament a CPU hem fet servir dos detalls tècnics: els retalls es llegeixen de la memòria cau i es mantenen a la memòria RAM, i la xarxa treballa en format de memòria *channels last*, que en el nostre equip accelera les convolucions; només canvia l'ordre de les operacions i, per tant, els arrodoniments.
 
 ## 4.2 Localització i rectificació del tauler
 
@@ -366,7 +443,81 @@ A 640 × 640 i a 640 × 480 les caixes s'ajusten a les peces igual que a l'origi
 
 # 5. Experiments i resultats
 
-[Pendent · Fases 2–5: configuracions comparades, selecció amb validació i avaluació final a test per a cada component.]
+## 5.1 Classificador: configuració base (validació)
+
+Tots els resultats d'aquesta secció són de **validació**. El conjunt de test no s'ha fet servir; es reserva per a l'avaluació final del model triat a la fase 2B.
+
+### Corbes d'aprenentatge a 96 px
+
+![Pèrdua, accuracy i macro-F1 de train i de validació a cada època, configuració base a 96 px. La línia discontínua marca la millor època (15).](RESULTATS/figures/cnn_base_96px_corbes.png)
+
+L'entrenament a 96 px s'ha aturat a l'època 20 per la parada anticipada; la **millor època és la 15** (`NOTEBOOKS/02_classificacio_peces.ipynb` §2.4 i §3.1). Cada època ha trigat 156 s de mitjana (train i avaluació de validació) i l'entrenament sencer, 52,1 min. De les corbes en traiem tres observacions:
+
+- **La xarxa aprèn bé train.** La pèrdua de train baixa de manera suau fins a 0,010 i l'accuracy de train arriba al 99,8 %: la xarxa petita no es queda curta.
+- **La validació oscil·la molt d'una època a l'altra.** La macro-F1 de validació passa de 0,962 (època 10) a 0,855 (època 11) i torna a 0,961 (època 12). Hi veiem dues causes probables: la taxa d'aprenentatge és constant, de manera que els passos de l'optimitzador continuen sent grans al final de l'entrenament, i la validació són només 3 sessions de captura, de manera que un petit canvi del model pot fer fallar alhora molts retalls d'una mateixa sessió.
+- **Hi ha una mica de sobreajust.** A la millor època, la macro-F1 és de 0,994 a train i de 0,976 a validació. És esperable sense augmentació ni regularització.
+
+> **Per entendre-ho · llegir unes corbes d'aprenentatge.** Si la pèrdua de train no baixa, el model no té prou capacitat o l'entrenament està mal configurat (**subajust**). Si la de train baixa però la de validació s'estanca o puja, el model està memoritzant particularitats de train (**sobreajust**). La distància entre les dues corbes mesura com generalitza. La **parada anticipada** atura l'entrenament quan la mètrica de validació fa unes quantes èpoques que no millora, i ens quedem amb el model de la millor època.
+
+Aquesta oscil·lació té una conseqüència metodològica. Com que triem l'època amb la millor macro-F1 de validació entre valors que pugen i baixen, el valor de validació del model triat és una mica **optimista**: hem triat un pic. Per això l'estimació honesta del rendiment serà la de test, i en comparar configuracions no donarem per bona una diferència més petita que aquesta oscil·lació.
+
+### Mètriques i matriu de confusió del millor model
+
+| Mètrica (validació, 6.173 retalls) | 96 px |
+|---|---|
+| Accuracy | 0,9844 |
+| Macro-F1 | 0,9762 |
+| Errors | 96 (1,56 %) |
+
+![F1 per classe (esquerra; barres fosques = peces negres) i matriu de confusió normalitzada per files (dreta), a validació, configuració base a 96 px.](RESULTATS/figures/cnn_base_96px_val_f1_confusio.png)
+
+La F1 per classe va de 0,942 (cavall blanc) a 0,995 (rei blanc) (§3.2). Les classes més difícils són els **cavalls** (CB 0,942, CN 0,952), l'**alfil negre** (0,952) i les **dames** (0,970 i 0,973). Les dames són les classes minoritàries (≈ 2 % de les caixes), però no són les pitjors: en aquesta configuració, el desequilibri no sembla la causa principal dels errors.
+
+> **Per entendre-ho · la matriu de confusió.** És una taula amb una fila per a cada classe real i una columna per a cada classe predita: la casella (i, j) compta quantes peces de la classe i la xarxa ha classificat com a j. Els encerts són a la diagonal. Si **normalitzem per files** (dividim cada fila pel seu total), cada fila suma 100 % i la diagonal és el **recall** de cada classe; les caselles de fora de la diagonal diuen amb quina classe es confon. Normalitzar és important amb classes desequilibrades: sense fer-ho, les files dels peons tindrien números molt més grans i amagarien els errors de les dames.
+
+### Primers errors: tipus, color o tots dos
+
+Com que les etiquetes 0–5 són les negres i les 6–11 les blanques amb el mateix ordre de tipus, una confusió entre etiquetes a ±6 és una **confusió de color**, i una entre etiquetes del mateix color és una **confusió de tipus** (§3.3):
+
+| Tipus d'error | Errors | % dels errors |
+|---|---|---|
+| Tipus (mateix color, una altra peça) | 93 | 96,9 |
+| Tipus i color | 3 | 3,1 |
+| Només color | 0 | 0 |
+
+La xarxa **no confon mai només el color**: distingir les peces negres de les blanques (de color crema) és fàcil. La dificultat és la **forma**. Les confusions més freqüents són peó blanc → cavall blanc (18), peó negre → alfil negre (12), cavall negre → alfil negre (7) i peó negre → cavall negre (6).
+
+![Vint-i-quatre retalls de validació mal classificats, triats a l'atzar amb la llavor fixa: classe real → predita (probabilitat de la predita). El color del títol indica el tipus d'error.](RESULTATS/figures/cnn_base_96px_val_errors.png)
+
+Mirant els retalls mal classificats (§3.4), hi veiem tres causes que es repeteixen:
+
+1. **Una altra peça dins el retall.** Sovint, la caixa d'un peó conté davant o darrere una peça més gran que ocupa bona part del retall, i la xarxa classifica la peça més visible (diversos PB → CB amb probabilitats de 0,92 a 1,00). És la conseqüència del solapament que vam mesurar en triar el marge: fins i tot sense marge, el 43,6 % dels retalls tenen més d'un 10 % de superfície ocupada per altres peces.
+2. **Vistes gairebé zenitals** (grup G078): vist des de dalt, un peó és un cercle i es confon amb una torre o un rei.
+3. **Peces negres sobre caselles fosques** (grup G083), amb poc contrast entre la peça i el fons.
+
+Molts errors tenen probabilitats baixes (0,5–0,6), és a dir, la xarxa dubta. Els errors molt segurs corresponen sobretot a retalls dominats per una altra peça.
+
+### Primera comparació de resolució: 64 px davant 96 px
+
+Hem entrenat **exactament la mateixa configuració** amb els retalls de 64 px; només canvia la mida d'entrada (§3.5):
+
+| Validació | 96 px | 64 px |
+|---|---|---|
+| Accuracy | 0,9844 | 0,9887 |
+| Macro-F1 | 0,9762 | 0,9835 |
+| Millor època / èpoques entrenades | 15 / 20 | 11 / 16 |
+| Temps mitjà per època | 156 s | 66 s |
+| Retalls de train a disc | 784 MB | 348 MB |
+
+![Corbes d'aprenentatge de la mateixa configuració amb retalls de 64 px.](RESULTATS/figures/cnn_base_64px_corbes.png)
+
+A 64 px, la xarxa obté una macro-F1 de validació una mica més alta, és **2,4 vegades més ràpida** i ocupa menys de la meitat de memòria. La F1 millora sobretot en el cavall blanc (+0,037), l'alfil negre i la dama blanca (+0,019 cadascun). Però la diferència de macro-F1 (0,007) és **més petita que l'oscil·lació entre èpoques**: a 96 px, entre les èpoques 15 i 20, la macro-F1 de validació va de 0,925 a 0,976, i a 64 px, entre les èpoques 11 i 16, de 0,927 a 0,984. Amb un sol entrenament per mida no podem dir que 64 px sigui millor; sí que podem dir que **no és pitjor** i que és molt més barata.
+
+Esperàvem que el detall de 96 px ajudés a distingir peces semblants. Una hipòtesi per explicar que no sigui així és que, a 64 px, la peça encara ocupa uns 53 px, suficients per veure'n la silueta, i que els filtres de les últimes capes cobreixen una fracció més gran de la peça. La decisió final de resolució es prendrà a la fase 2B, amb validació i amb la configuració final.
+
+[Pendent · Fase 2B: modificació justificada (augmentació, regularització o tractament del desequilibri) comparada amb aquesta configuració base, elecció de la resolució i avaluació final a test.]
+
+[Pendent · Fases 3–5: localització del tauler, detector i sistema complet.]
 
 # 6. Anàlisi d'errors
 
@@ -381,6 +532,8 @@ Limitacions que ja hem identificat:
 - Les peces capturades no estan anotades, de manera que les deteccions fora del tauler compten com a errors encara que siguin peces reals (secció 2.1).
 - El terra de totes les escenes és una moqueta de quadres, un patró de damer que pot confondre la localització del tauler (secció 2.3).
 - Les classes estan molt desequilibrades (ràtio 10 entre peons i dames), cosa que pot fer que el classificador falli més les classes minoritàries (secció 2.3).
+- La macro-F1 de validació del classificador oscil·la molt entre èpoques i la validació només té 3 sessions; el valor del model triat és lleugerament optimista i les diferències petites entre configuracions no són concloents (secció 5.1).
+- Moltes caixes contenen part d'altres peces per la perspectiva; és la causa principal dels errors del classificador i també afectarà els retalls del detector (secció 5.1).
 
 [Pendent · Fase 6: conclusions finals.]
 
@@ -390,7 +543,9 @@ Limitacions que ja hem identificat:
 - **Partició**: `RESULTATS/particions/manifest.csv`, generada de manera determinista per ordre del codi de grup (no depèn de cap llavor).
 - **Etiquetes**: `RESULTATS/particions/etiquetes.json`, generat des de `CODI/dades/etiquetes.py` (mapatge `id COCO − 1` i classe única «peça»).
 - **Transformacions de coordenades**: `CODI/dades/coordenades.py` (redimensionat amb marges i pas de caixes i punts entre l'original i la imatge reduïda, en tots dos sentits).
-- **Llavor**: 42 (`CODI/config.py`), per a tots els processos aleatoris (inicialització de pesos, ordre dels lots, augmentacions, selecció d'exemples).
+- **Retalls del classificador**: `CODI/classificacio/retalls.py`, amb marge del 10 %, marges grisos fins a quadrat i `INTER_AREA`; memòria cau a `RESULTATS/retalls/` (no es puja a git i es regenera des del notebook 02 en uns 75 s).
+- **Classificador (configuració base)**: pesos a `RESULTATS/models/cnn_base_96px.pt` i `cnn_base_64px.pt`, configuració completa (arquitectura, preprocessament, normalització, entrenament i mètriques de validació) als `.json` del mateix nom, normalització a `normalitzacio_96px.json` i `normalitzacio_64px.json`, i historials per època a `RESULTATS/historials/`.
+- **Llavor**: 42 (`CODI/config.py`), per a tots els processos aleatoris (inicialització de pesos, ordre dels lots, augmentacions, selecció d'exemples), amb els algorismes deterministes de PyTorch activats.
 - **Entorn**: Python 3.12, PyTorch per a CPU; versions exactes a `requirements.txt`.
 
 [Pendent: configuracions finals, procedència dels pesos preentrenats, repartiment de la feina i citacions de codi i models.]
@@ -413,6 +568,22 @@ Limitacions que ja hem identificat:
 - **Orientació EXIF**: etiqueta de metadades que indica com s'ha de girar una foto per mostrar-la; unes biblioteques l'apliquen en llegir i d'altres no.
 - **Registre de la transformació**: els paràmetres (escala i marges) que permeten portar coordenades de la imatge reduïda a l'original i al revés.
 - **Punt de suport**: punt de la base d'una peça (no el centre de la caixa) que farem servir per decidir en quina casella és.
+- **Retall**: imatge petita i quadrada que conté una sola peça, extreta de la foto original a partir de la seva caixa.
+- **INTER_AREA**: mètode de reducció d'imatges que fa la mitjana dels píxels originals que cauen dins de cada píxel nou; evita l'*aliasing*.
+- **Normalització per canal**: restar a cada canal de color la seva mitjana i dividir-lo per la seva desviació estàndard (calculades amb train).
+- **CNN (xarxa convolucional)**: xarxa neuronal que aplica filtres petits que llisquen per la imatge; aprèn ella mateixa quins filtres li serveixen.
+- **Batch normalization (BatchNorm)**: capa que normalitza les activacions de cada canal amb la mitjana i la desviació del lot; estabilitza i accelera l'entrenament.
+- **Max pooling i mitjana global**: reduccions de la mida espacial; el *max pooling* es queda el màxim de cada finestra de 2 × 2 i la mitjana global fa la mitjana de tot un mapa d'activació.
+- **Logits i softmax**: els logits són les puntuacions sense normalitzar que dona la xarxa per a cada classe; la softmax les converteix en probabilitats que sumen 1.
+- **Entropia creuada**: funció de pèrdua de classificació; val −log de la probabilitat que el model dona a la classe correcta.
+- **Època, lot i taxa d'aprenentatge**: una època és una passada per tot train; un lot (*batch*) és el grup d'exemples amb què es fa cada actualització dels pesos; la taxa d'aprenentatge fixa la mida de cada actualització.
+- **Adam**: optimitzador que adapta la mida del pas de cada pes segons la història dels seus gradients.
+- **Sobreajust (overfitting)**: quan el model millora a train però no a validació perquè aprèn particularitats dels exemples d'entrenament.
+- **Parada anticipada (early stopping)**: aturar l'entrenament quan la mètrica de validació deixa de millorar durant unes quantes èpoques.
+- **Checkpoint**: còpia dels pesos del model en un moment de l'entrenament (aquí, la de la millor macro-F1 de validació).
+- **Matriu de confusió**: taula amb una fila per classe real i una columna per classe predita; normalitzada per files, la diagonal és el recall de cada classe.
+- **Precisió, recall i F1**: la precisió és la fracció de prediccions d'una classe que són correctes; el recall, la fracció d'exemples d'una classe que es detecten; la F1 n'és la mitjana harmònica.
+- **Confusió de tipus i de color**: error en què la peça predita té el mateix color però un altre tipus (tipus), o el mateix tipus però l'altre color (color, etiquetes a ±6).
 
 # Annex B. Preguntes per preparar la revisió
 
@@ -447,3 +618,27 @@ Preguntes que ens pot fer el professor i com les respondríem.
 **Per què no feu servir el centre de la caixa per saber en quina casella és una peça?** Perquè, per la perspectiva, la caixa d'una peça alta també cobreix la casella del darrere, i el centre pot caure-hi. Als exemples es veu clarament; per això a l'etapa 5 farem servir un punt de suport a la base.
 
 **Per què test té més peces per imatge?** Perquè el 21,4 % de les seves imatges tenen les 32 peces sobre el tauler, el doble que train (10,3 %) i validació (10,9 %). Hi ha menys finals de partida. Això pot fer test una mica més difícil per les oclusions, i ho tindrem en compte en interpretar els resultats.
+
+**Per què afegiu un marge del 10 % a les caixes?** Perquè les caixes anotades són molt ajustades i a l'etapa 5 retallarem caixes del detector, que no seran exactes: un marge evita tallar la peça. L'hem triat mirant retalls amb marges de 0 a 20 % i mesurant, a train, quanta superfície ocupen altres peces: amb el 10 % passa de 0,144 a 0,160 i la peça encara ocupa 80 dels 96 px. No l'hem ajustat amb validació.
+
+**Per què ompliu de gris i no agafeu més imatge al voltant per fer el retall quadrat?** Perquè agafar més imatge als costats hi faria entrar més peces veïnes, que ja són la primera causa d'error. El gris (114) és un valor neutre, el mateix que fem servir en redimensionar imatges senceres, i és igual a tots els retalls, de manera que la xarxa aprèn a ignorar-lo.
+
+**Per què calculeu la normalització només amb train?** Perquè qualsevol estadística calculada amb validació o test és informació d'aquests conjunts que entra en el model. L'efecte seria petit, però la regla és que validació i test no intervenen en cap decisió d'entrenament. La guardem per aplicar-la igual als retalls del detector.
+
+**Per què una xarxa tan petita?** Perquè entrenem a CPU i la fase 2B necessita diverses comparacions. Hem mesurat que la xarxa amb el doble de filtres triga unes 2,6 vegades més per lot. Les corbes mostren que la petita arriba al 99,8 % d'accuracy a train, de manera que capacitat no li'n falta.
+
+**Què fa la BatchNorm i per què les convolucions no tenen biaix?** Normalitza cada canal amb la mitjana i la desviació del lot i després hi aplica una escala i un desplaçament apresos; estabilitza l'entrenament. Com que ja aprèn un desplaçament, el biaix de la convolució anterior seria redundant. En avaluar, fa servir mitjanes acumulades, per això posem el model en mode `eval()`.
+
+**Per què trieu el model per macro-F1 i no per accuracy?** Perquè els peons són el 51 % dels retalls: l'accuracy pot pujar encara que empitjorin les dames. La macro-F1 dona el mateix pes a les 12 classes.
+
+**Per què la validació oscil·la tant i què implica?** Probablement perquè la taxa d'aprenentatge és constant i perquè la validació són només 3 sessions: un petit canvi del model fa fallar molts retalls semblants alhora. Implica que el valor de validació del model triat és una mica optimista (triem un pic) i que no podem donar per bones diferències petites entre configuracions.
+
+**Quin rendiment té el model base?** A validació, accuracy 0,9844 i macro-F1 0,9762 a 96 px, amb 96 errors de 6.173 retalls. No l'hem avaluat a test: ho farem només amb el model final de la fase 2B.
+
+**Quins errors fa?** Pràcticament tots són de tipus (93 de 96) i cap és només de color. Les causes que veiem són una altra peça dins el retall (sobretot peons tapats per peces més grans), les vistes gairebé zenitals i les peces negres sobre caselles fosques.
+
+**Com distingiu un error de tipus d'un de color?** Per com hem definit les etiquetes: 0–5 negres i 6–11 blanques amb el mateix ordre de tipus. El tipus és l'etiqueta mòdul 6 i el color, la divisió entera per 6. Dues etiquetes a ±6 són la mateixa peça de l'altre color.
+
+**Per què no feu servir 64 px si dona millor resultat?** Perquè la diferència de macro-F1 (0,9835 davant 0,9762) és més petita que l'oscil·lació entre èpoques i només tenim un entrenament per mida. Sí que sabem que 64 px no és pitjor i que és 2,4 vegades més ràpida, i per això és la candidata principal per a la fase 2B, on decidirem amb validació.
+
+**L'entrenament és reproduïble?** Sí: llavor 42 per a Python, NumPy i PyTorch, generador fix per a l'ordre dels lots, algorismes deterministes de PyTorch, partició fixa al manifest i retalls regenerables des del notebook. El checkpoint i la configuració completa estan desats.

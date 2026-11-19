@@ -10,7 +10,7 @@ cumpliendo **todos** sus criterios de aceptación, actualizando el informe y mar
 |---|---|---|
 | 0 | Entorno y verificación del dataset | Hecha |
 | 1 | Etapa 1: completar preparación de datos | Hecha |
-| 2A | Etapa 2: recortes + primera CNN + curvas | Pendiente |
+| 2A | Etapa 2: recortes + primera CNN + curvas | Hecha |
 | 2B | Etapa 2: modificación justificada, evaluación en test, errores | Pendiente |
 | R | Preparar la revisión intermedia | Pendiente |
 | 3 | Etapa 3: localización y rectificación del tablero | Pendiente (tras clases de filtrado/Fourier/geometría) |
@@ -71,19 +71,27 @@ guardadas e insertadas en el informe; test de ida y vuelta de coordenadas con er
 
 Notebook `02_classificacio_peces.ipynb` (secciones 1–3) · código `CODI/classificacio/`.
 
-- [ ] Extracción de recortes desde la **imagen original** (nunca reducida), después de partir: caja ampliada con un pequeño
+- [x] Extracción de recortes desde la **imagen original** (nunca reducida), después de partir: caja ampliada con un pequeño
       margen, padding hasta cuadrado (preservar aspecto), redimensionado a 64 y a 96 px. Cachear en disco
       (`RESULTATS/retalls/` o similar, ignorado por git) para no releer las fotos de 3.000 px en cada época.
       La función de recorte debe poder aplicarse luego a cajas del detector (etapa 5).
-- [ ] `Dataset` de PyTorch que lee el manifest + `etiquetes.json`; normalización calculada solo con train.
-- [ ] CNN pequeña entrenada **desde cero** (p. ej. 3–4 bloques conv-BN-ReLU-pool + clasificador), viable en CPU.
+- [x] `Dataset` de PyTorch que lee el manifest + `etiquetes.json`; normalización calculada solo con train.
+- [x] CNN pequeña entrenada **desde cero** (p. ej. 3–4 bloques conv-BN-ReLU-pool + clasificador), viable en CPU.
       Semilla 42 en todo. Registrar tiempo por época.
-- [ ] Curvas de pérdida y accuracy (train y val) por época; guardar figura y el historial (CSV/JSON).
-- [ ] Primeros errores en validación: algunos ejemplos mal clasificados y matriz de confusión **de validación**.
-- [ ] Informe: sección 4.1 (recortes, arquitectura, entrenamiento), primeros resultados en 5 y preguntas en annex B.
+- [x] Curvas de pérdida y accuracy (train y val) por época; guardar figura y el historial (CSV/JSON).
+- [x] Primeros errores en validación: algunos ejemplos mal clasificados y matriz de confusión **de validación**.
+- [x] Informe: sección 4.1 (recortes, arquitectura, entrenamiento), primeros resultados en 5 y preguntas en annex B.
 
 **Aceptación**: entrenamiento reproducible desde el notebook; curvas y matriz de confusión de val guardadas; checkpoint del
 mejor modelo en `RESULTATS/models/`. **No se toca test.**
+
+*Hecho (2026-11-18)*: recortes con margen del 10 %, padding gris 114 e `INTER_AREA`, a 64 y 96 px, cacheados en
+`RESULTATS/retalls/` (se regeneran en ~75 s). CNN de 4 bloques (16–128 filtros, 99.228 parámetros), Adam 1e-3, lote 128,
+sin augmentation ni pesos de clase, early stopping (paciencia 5) por macro-F1 de val. Validación: 96 px → acc 0,9844,
+macro-F1 0,9762 (época 15/20, 156 s/época); 64 px → acc 0,9887, macro-F1 0,9835 (época 11/16, 66 s/época).
+Errores: 93 de 96 son de tipo, ninguno solo de color. Pendiente para 2B: la val oscila mucho entre épocas
+(p. ej. 0,962 → 0,855 → 0,961), así que la diferencia 64 vs 96 no es concluyente con un solo entrenamiento.
+Si se reejecuta el notebook 02, no reentrena si los modelos ya existen (`FORCAR_ENTRENAMENT = False`).
 
 ## Fase 2B — Etapa 2: modificación justificada y evaluación final
 

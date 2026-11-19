@@ -18,5 +18,9 @@ LLAVOR = 42
 # Particions per grups Gxxx (enunciat: 14 / 3 / 3)
 N_GRUPS = {"train": 14, "val": 3, "test": 3}
 
-# Mida orientativa dels retalls per al classificador (64 o 96, justificar amb validació)
+# Retalls per al classificador (etapa 2). La mida final (64 o 96) es tria amb validació.
+RETALLS = RESULTATS / "retalls"         # memòria cau dels retalls (no es puja a git; es regenera)
+HISTORIALS = RESULTATS / "historials"   # historials d'entrenament (CSV), sí que es pugen a git
+MIDES_RETALL = (64, 96)
 MIDA_RETALL = 96
+MARGE_RETALL = 0.10                     # marge relatiu afegit a cada costat de la caixa abans de retallar

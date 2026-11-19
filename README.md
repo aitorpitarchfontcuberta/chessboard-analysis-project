@@ -22,7 +22,9 @@ INFORME/       informe.md (font) i informe.docx (generat)
 RESULTATS/
   particions/    Manifest de la partició (es puja a git)
   figures/       Figures per a l'informe
-  models/        Pesos entrenats (no es pugen a git)
+  historials/    Historials d'entrenament (CSV per època)
+  models/        Pesos entrenats, configuració i normalització (no es pugen a git)
+  retalls/       Memòria cau dels retalls 64/96 px (no es puja a git; es regenera des del notebook 02)
 ```
 
 Als notebooks, el codi s'importa així: `from CODI.dades import ...`
