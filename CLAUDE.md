@@ -63,6 +63,8 @@ ser explicado por ellos en una prueba oral individual.
 
 1. Notebook ejecutado de principio a fin con salidas guardadas.
 2. Informe actualizado y `informe.docx` regenerado sin errores.
+   Exportar también a HTML los notebooks modificados (para consultarlos rápido con resultados):
+   `.venv\Scripts\jupyter-nbconvert.exe --to html --output-dir INFORME NOTEBOOKS\<nombre>.ipynb`
 3. Casillas de `PLAN.md` marcadas y tabla de estado actualizada.
 4. Resumen final breve: qué se ha hecho, resultados clave (con cifras), decisiones tomadas, dudas abiertas y siguiente fase.
 5. No hacer commits de git salvo que se pida explícitamente.

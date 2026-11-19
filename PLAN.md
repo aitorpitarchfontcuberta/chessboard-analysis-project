@@ -12,8 +12,8 @@ cumpliendo **todos** sus criterios de aceptación, actualizando el informe y mar
 | 1 | Etapa 1: completar preparación de datos | Hecha |
 | 2A | Etapa 2: recortes + primera CNN + curvas | Hecha |
 | 2B | Etapa 2: modificación justificada, evaluación en test, errores | Pendiente |
-| R | Preparar la revisión intermedia | Pendiente |
-| 3 | Etapa 3: localización y rectificación del tablero | Pendiente (tras clases de filtrado/Fourier/geometría) |
+| R | Preparar la revisión intermedia | Hecha |
+| 3 | Etapa 3: localización y rectificación del tablero | Exploración preliminar hecha (Fase R); fase completa pendiente |
 | 4 | Etapa 4: detector de piezas (Colab) | Pendiente |
 | 5 | Etapa 5: integración y matriz 8×8 | Pendiente |
 | 6 | Informe final y preparación del oral | Pendiente |
@@ -109,15 +109,28 @@ Notebook `02_classificacio_peces.ipynb` (secciones 4–7).
 
 ## Fase R — Revisión intermedia
 
-- [ ] Añadir al informe una sección «Guia per a la revisió intermèdia» (qué enseñar y en qué orden, qué decisiones defender,
+- [x] Añadir al informe una sección «Guia per a la revisió intermèdia» (qué enseñar y en qué orden, qué decisiones defender,
       dificultades y plan para terminar).
-- [ ] Revisar que notebooks 01 y 02 se ejecutan limpios.
+- [x] Revisar que notebooks 01 y 02 se ejecutan limpios.
+- [x] Exploración preliminar de la etapa 3 (`03_localitzacio_tauler.ipynb`, `CODI/tauler/`) y sección 4.2 del informe
+      marcada como preliminar.
+- [x] Detalles cosméticos de la 2A: figura de márgenes con piezas de los dos colores y rejilla de errores sin títulos solapados.
+
+*Hecho (2026-11-19)*: notebooks 01, 02 (con `FORCAR_ENTRENAMENT = False`, no reentrena) y 03 ejecutados sin errores;
+manifest intacto (mismo MD5). Muestra de 20 val fijada (7 G076 / 7 G078 / 6 G083; 7 densidad baja, 7 media, 6 alta).
+Exploración: Canny (σ = 1,5) + Hough con supresión de no-máximos + 2 familias por k-means + criterio de regularidad de
+9 líneas + homografía. Funciona en casos limpios (V08, V18); falla por desplazamiento de una fila (marco/piezas),
+salto a líneas de la mesa o la moqueta y cuadriláteros parciales. Sorpresa: la retroproyección de color descarta la
+fusta y casi toda la moqueta (candidata a variante). La panorámica de las 20 val **no** es la valoración formal.
 
 ## Fase 3 — Etapa 3: localización y rectificación del tablero
 
 Notebook `03_localitzacio_tauler.ipynb` · código `CODI/tauler/`. Empezar tras ver filtrado, Fourier y transformaciones geométricas.
 
-- [ ] Fijar **antes** de ajustar nada una muestra de 20 imágenes de validación (3 grupos, densidades distintas) y guardarla.
+- [x] Fijar **antes** de ajustar nada una muestra de 20 imágenes de validación (3 grupos, densidades distintas) y guardarla.
+      (`RESULTATS/particions/mostra_tauler_val.csv`, hecho en la Fase R; no se cambia.)
+- Exploración preliminar ya hecha en la Fase R (histogramas, Canny, Hough, primer cuadrilátero y homografía): partir de
+  `CODI/tauler/localitzacio.py` como configuración inicial y revisar sus parámetros con validación.
 - [ ] Histogramas de color/intensidad para seleccionar regiones.
 - [ ] Bordes + Hough, agrupación de líneas considerando la perspectiva, selección del cuadrilátero sin el marco.
 - [ ] Homografía con 4 esquinas → vista 512×512 con cuadrícula 8×8 superpuesta.

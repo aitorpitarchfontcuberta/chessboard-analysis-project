@@ -18,6 +18,7 @@ Markdown admès (subconjunt deliberadament petit):
     [[SALT]]                     salt de pàgina
     **negreta**, *cursiva*, `codi`, [text](url)
 """
+import io
 import re
 import sys
 from datetime import date
@@ -30,6 +31,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
+from PIL import Image
 
 ARREL = Path(__file__).resolve().parents[2]
 FONT_MD = ARREL / "INFORME" / "informe.md"
@@ -39,6 +41,7 @@ COLOR_TITOL = RGBColor(0x1F, 0x3A, 0x5F)
 COLOR_REQUADRE = "EAF1F8"
 COLOR_CAPCALERA = "D9E2EC"
 AMPLADA_UTIL_CM = 16.0  # A4 (21 cm) amb marges de 2,5 cm
+AMPLADA_MAX_PX = 1800   # les figures es redueixen a aquesta amplada abans d'inserir-les (≈ 300 dpi a 15 cm)
 
 
 # ---------------------------------------------------------------- utilitats XML
@@ -62,13 +65,17 @@ def _vora_esquerra(paragraf, color_hex="1F3A5F", gruix=18):
     esq.set(qn("w:space"), "8")
     esq.set(qn("w:color"), color_hex)
     vores.append(esq)
-    pPr.append(vores)
+    shd = pPr.find(qn("w:shd"))  # l'esquema exigeix <w:pBdr> abans de <w:shd>
+    if shd is not None:
+        shd.addprevious(vores)
+    else:
+        pPr.append(vores)
 
 
 def _camp(paragraf, instruccio, text_provisional=""):
     """Insereix un camp de Word (índex, número de pàgina...)."""
     run = paragraf.add_run()
-    inici = OxmlElement("w:fldChar"); inici.set(qn("w:fldCharType"), "begin")
+    inici = OxmlElement("w:fldChar"); inici.set(qn("w:fldCharType"), "begin"); inici.set(qn("w:dirty"), "true")
     instr = OxmlElement("w:instrText"); instr.set(qn("xml:space"), "preserve"); instr.text = instruccio
     sep = OxmlElement("w:fldChar"); sep.set(qn("w:fldCharType"), "separate")
     run._r.append(inici); run._r.append(instr); run._r.append(sep)
@@ -161,7 +168,7 @@ def portada(doc, meta):
     doc.add_paragraph("Índex", style="Heading 1")
     p = doc.add_paragraph()
     _camp(p, 'TOC \\o "1-3" \\h \\z \\u',
-          "Obriu el document a Word i premeu F9 (o clic dret → Actualitza el camp) per generar l'índex.")
+          "L'índex es genera en obrir el document a Word (responeu «Sí» quan pregunti si voleu actualitzar els camps).")
     p.add_run().add_break(WD_BREAK.PAGE)
 
 
@@ -195,6 +202,49 @@ class Comptador:
     figures = 0
 
 
+def _imatge_reduida(ruta):
+    """Redueix la figura a AMPLADA_MAX_PX d'amplada (si cal) i la retorna en memòria.
+
+    Les figures de matplotlib i els panells de fotos poden fer milers de píxels i diversos MB; inserides a mida
+    original fan el .docx enorme i Word es bloqueja en paginar o en actualitzar l'índex.
+    """
+    im = Image.open(ruta)
+    if im.width > AMPLADA_MAX_PX:
+        im = im.resize((AMPLADA_MAX_PX, round(im.height * AMPLADA_MAX_PX / im.width)), Image.LANCZOS)
+    if im.mode in ("RGBA", "LA", "P"):  # matplotlib desa amb canal alfa: el posem sobre fons blanc
+        im = im.convert("RGBA")
+        fons = Image.new("RGB", im.size, "white")
+        fons.paste(im, mask=im.split()[-1])
+        im = fons
+    im = im.convert("RGB")
+    # gràfics (pocs colors) en PNG, que manté les línies nítides; fotos en JPEG, molt més lleuger
+    buf = io.BytesIO()
+    im.save(buf, format="PNG", optimize=True)
+    if buf.tell() > 400_000:
+        buf = io.BytesIO()
+        im.save(buf, format="JPEG", quality=85, optimize=True)
+    buf.seek(0)
+    return buf
+
+
+def _actualitzar_camps_en_obrir(doc):
+    """Demana a Word que actualitzi els camps (índex, números de pàgina) en obrir el document."""
+    settings = doc.settings.element
+    zoom = settings.find(qn("w:zoom"))  # la plantilla de python-docx no porta l'atribut obligatori percent
+    if zoom is not None and zoom.get(qn("w:percent")) is None:
+        zoom.set(qn("w:percent"), "100")
+    camp = OxmlElement("w:updateFields"); camp.set(qn("w:val"), "true")
+    # l'esquema fixa l'ordre dels fills de <w:settings>: updateFields va just abans d'aquests elements
+    seguents = ["w:hdrShapeDefaults", "w:footnotePr", "w:endnotePr", "w:compat", "w:docVars", "w:rsids",
+                "m:mathPr", "w:attachedSchema", "w:themeFontLang", "w:clrSchemeMapping", "w:decimalSymbol",
+                "w:listSeparator"]
+    for fill in settings:
+        if any(fill.tag == qn(t) for t in seguents):
+            fill.addprevious(camp)
+            return
+    settings.append(camp)
+
+
 def imatge(doc, peu, ruta):
     ruta_abs = (ARREL / ruta).resolve()
     if not ruta_abs.exists():
@@ -203,7 +253,7 @@ def imatge(doc, peu, ruta):
         return
     Comptador.figures += 1
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.add_run().add_picture(str(ruta_abs), width=Cm(15))
+    p.add_run().add_picture(_imatge_reduida(ruta_abs), width=Cm(15))
     p.paragraph_format.keep_with_next = True
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r = p.add_run(f"Figura {Comptador.figures}. "); r.bold = True; r.font.size = Pt(9.5)
@@ -249,6 +299,7 @@ def generar(font=FONT_MD, sortida=SORTIDA):
     preparar_estils(doc)
     portada(doc, meta)
     peu_de_pagina(doc)
+    _actualitzar_camps_en_obrir(doc)
 
     i, paragraf = 0, []
 
