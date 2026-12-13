@@ -11,7 +11,7 @@ cumpliendo **todos** sus criterios de aceptación, actualizando el informe y mar
 | 0 | Entorno y verificación del dataset | Hecha |
 | 1 | Etapa 1: completar preparación de datos | Hecha |
 | 2A | Etapa 2: recortes + primera CNN + curvas | Hecha |
-| 2B | Etapa 2: modificación justificada, evaluación en test, errores | Pendiente |
+| 2B | Etapa 2: modificación justificada, evaluación en test, errores | Hecha |
 | R | Preparar la revisión intermedia | Hecha |
 | 3 | Etapa 3: localización y rectificación del tablero | Exploración preliminar hecha (Fase R); fase completa pendiente |
 | 4 | Etapa 4: detector de piezas (Colab) | Pendiente |
@@ -97,15 +97,33 @@ Si se reejecuta el notebook 02, no reentrena si los modelos ya existen (`FORCAR_
 
 Notebook `02_classificacio_peces.ipynb` (secciones 4–7).
 
-- [ ] Al menos **una modificación justificada** frente a la configuración inicial, con comparación controlada (mismo
+- [x] Al menos **una modificación justificada** frente a la configuración inicial, con comparación controlada (mismo
       split, misma semilla, mismas épocas): data augmentation, regularización y/o tratamiento del desequilibrio (pérdida
       ponderada o muestreo). Decidir con macro-F1 de **validación**.
-- [ ] Elegir resolución 64 vs 96 con validación (rendimiento, tiempo y memoria).
-- [ ] Evaluación final del modelo elegido en **test**: accuracy, macro-F1, F1 por clase, matriz de confusión.
-- [ ] Análisis de errores: separar confusiones de **tipo** y de **color**; mostrar ejemplos representativos.
-- [ ] Guardar modelo + mapeo de etiquetas + preprocesado (tamaño, margen, normalización) en `RESULTATS/models/`.
-- [ ] Opcional: transfer learning como comparación adicional.
-- [ ] Informe: secciones 4.1, 5 y 6 (clasificación); preguntas en annex B.
+- [x] Elegir resolución 64 vs 96 con validación (rendimiento, tiempo y memoria).
+- [x] Evaluación final del modelo elegido en **test**: accuracy, macro-F1, F1 por clase, matriz de confusión.
+- [x] Análisis de errores: separar confusiones de **tipo** y de **color**; mostrar ejemplos representativos.
+- [x] Guardar modelo + mapeo de etiquetas + preprocesado (tamaño, margen, normalización) en `RESULTATS/models/`.
+- [ ] Opcional: transfer learning como comparación adicional. (No hecho: no era necesario y no cabía en el tiempo de CPU.)
+- [x] Informe: secciones 4.1, 5 y 6 (clasificación); preguntas en annex B.
+
+*Hecho (2026-12-13)*: protocolo común para todas las ejecuciones: Adam 1e-3 con decrecimiento en coseno por lote,
+15 épocas fijas, modelo final (sin early stopping), semillas 42 y 43, comparación apareada. Regla de decisión fijada
+antes de ver resultados (notebook 02 §4.3): adoptar si mejora la macro-F1 de val en todas las semillas y la mejora media
+supera la dispersión de la referencia. Estaban planeadas 3 semillas (≈ 5,5 h); se redujeron a 2 (214 min reales).
+Val, macro-F1 media de las 2 semillas:
+   - base_64 0,9879 (0,9863 / 0,9895)
+   - lrconst_64 0,9634
+   - aug_64 0,9798
+   - aug_esborrat_64 0,9800
+   - pesos_64 0,9864
+   - base_96 0,9842 (133 s/época frente a 56 s)
+Solo se adopta el coseno (+0,0287 / +0,0203 frente a lr constante; rango de las 5 últimas épocas 0,0035 frente a 0,0337).
+Modelo final: `base_64` con semilla 42 (val 0,9863). **Test (una sola evaluación): accuracy 0,9842, macro-F1 0,9751**,
+114 errores: 97,4 % de tipo, 3 con color. Las clases peores son negras (DN 0,935, CN 0,952). El 72,8 % de los errores
+tienen una confianza < 0,7, frente al 1,2 % de los aciertos. Clasificador final en `RESULTATS/models/classificador_final/`
+con `CODI/classificacio/classificador.py` (`ClassificadorPeces.classificar_caixes`), comprobado de extremo a extremo.
+Dudas abiertas: ¿la augmentation mejoraría con más épocas? (no probado; cambiaría dos cosas a la vez).
 
 ## Fase R — Revisión intermedia
 

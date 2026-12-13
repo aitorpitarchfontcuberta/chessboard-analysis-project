@@ -97,7 +97,7 @@ def existeix(nom: str, llavor: int) -> bool:
     return all(r.exists() for r in rutes(nom, llavor).values())
 
 
-def _descriure_augmentacio(c: dict) -> str:
+def descriure_augmentacio(c: dict) -> str:
     if c["augmentacio"] is None:
         return "cap"
     p = aug.AugmentacioLot(**c["augmentacio"]).p
@@ -124,7 +124,7 @@ def entrenar_execucio(nom: str, llavor: int, ruta_model: Path | None = None, epo
     augm = aug.AugmentacioLot(**c["augmentacio"]) if c["augmentacio"] is not None else None
     if verbose:
         print(f"== {nom_execucio(nom, llavor)} | {c['mida']} px | {c['epoques']} èpoques | "
-              f"augmentació: {_descriure_augmentacio(c)} | pesos de classe: {'sí' if pesos is not None else 'no'}",
+              f"augmentació: {descriure_augmentacio(c)} | pesos de classe: {'sí' if pesos is not None else 'no'}",
               flush=True)
     t0 = time.time()
     hist = ent.entrenar_epoques_fixes(model, ds_train, ds_val, c["epoques"], c["lr"], c["mida_lot"], generador,
@@ -139,7 +139,7 @@ def fila_resum(c: dict, llavor: int, hist: pd.DataFrame, y_val, pred_val, temps_
     f1 = mt.f1_per_classe(y_val, pred_val)
     ultimes = hist["macro_f1_val"].tail(3)
     fila = {"nom": c["nom"], "llavor": llavor, "mida": c["mida"], "epoques": c["epoques"],
-            "planificador": c["planificador"], "augmentacio": _descriure_augmentacio(c), "pesos_classes": bool(c["pesos_classes"]),
+            "planificador": c["planificador"], "augmentacio": descriure_augmentacio(c), "pesos_classes": bool(c["pesos_classes"]),
             "macro_f1_val": mt.macro_f1(y_val, pred_val), "accuracy_val": mt.accuracy(y_val, pred_val),
             "macro_f1_val_mitjana_3_ultimes": float(ultimes.mean()),
             "macro_f1_val_rang_3_ultimes": float(ultimes.max() - ultimes.min()),
@@ -228,6 +228,34 @@ def resum_per_configuracio(resum: pd.DataFrame) -> pd.DataFrame:
     taula["temps_epoca_s"] = g["temps_epoca_s"].mean()
     taula["temps_total_min (per llavor)"] = g["temps_total_min"].mean()
     return taula
+
+
+def comparar(resum: pd.DataFrame, nom: str, referencia: str, metrica: str = "macro_f1_val") -> dict:
+    """Comparació APARELLADA per llavor d'una configuració amb una referència (regla de decisió de la fase 2B).
+
+    Amb la mateixa llavor, les dues execucions comencen amb els mateixos pesos i veuen els lots en el mateix ordre:
+    la diferència per llavor només és deguda al canvi. Una modificació s'adopta si (1) millora la mètrica a TOTES
+    les llavors i (2) la millora mitjana és més gran que la dispersió de la referència entre llavors (max − min),
+    que fem servir com a mesura del soroll d'entrenament."""
+    a = resum[resum["nom"] == nom].set_index("llavor")[metrica]
+    b = resum[resum["nom"] == referencia].set_index("llavor")[metrica]
+    llavors = sorted(set(a.index) & set(b.index))
+    dif = (a.loc[llavors] - b.loc[llavors])
+    soroll = float(b.loc[llavors].max() - b.loc[llavors].min())
+    return {"configuracio": nom, "referencia": referencia, "llavors": llavors,
+            **{f"dif_s{s}": float(dif.loc[s]) for s in llavors},
+            "dif_mitjana": float(dif.mean()), "soroll_referencia": soroll,
+            "millora_a_totes": bool((dif > 0).all()),
+            "adoptar": bool((dif > 0).all() and dif.mean() > soroll)}
+
+
+def estabilitat(nom: str, llavor: int, n: int = 5) -> dict:
+    """Oscil·lació de la macro-F1 de validació a les últimes `n` èpoques d'una execució."""
+    f1 = carregar_historial(nom, llavor)["macro_f1_val"].tail(n)
+    salts = f1.diff().abs().dropna()
+    return {"nom": nom, "llavor": llavor, f"rang_{n}_ultimes": float(f1.max() - f1.min()),
+            f"desv_{n}_ultimes": float(f1.std(ddof=1)), "salt_maxim": float(salts.max()),
+            f"minim_{n}_ultimes": float(f1.min())}
 
 
 def main():

@@ -45,7 +45,7 @@ El codi reutilitzable que criden els notebooks és a la carpeta `CODI/` (un subp
 |---|---|---|---|
 | 0 | Entorn i verificació del dataset | Fet: entorn `.venv` (Python 3.12, PyTorch CPU) i dataset verificats | — |
 | 1 | Preparació de dades | Fet: mapatge d'etiquetes, exploració, exemples, particions i verificació de coordenades | 01 |
-| 2 | Classificació (CNN) | En curs: fase 2A feta (retalls, CNN base a 96 i 64 px, corbes, primers errors a validació); falta la fase 2B (modificació, resolució final i test) | 02 |
+| 2 | Classificació (CNN) | Fet: retalls, CNN base, protocol estable (taxa en cosinus), 5 modificacions comparades amb 2 llavors, 64 px, test (macro-F1 0,9751), anàlisi d'errors i classificador final desat | 02 |
 | R | Revisió intermèdia | Fet: guia per a la revisió (secció següent), notebooks 01 i 02 reexecutats sense errors | — |
 | 3 | Localització del tauler | En curs (preliminar): mostra fixa de 20 imatges de validació, exploració d'histogrames, vores i Hough, i primer intent de quadrilàter i homografia; falta la fase 3 completa | 03 |
 | 4 | Detecció de peces | Pendent | 04 |
@@ -74,7 +74,7 @@ La revisió intermèdia no té entrega: hi portem els notebooks i els resultats 
 ## Decisions que hem de saber defensar
 
 - **Partició per grups i per ordre del codi.** Les ≈ 100 fotos d'un grup són d'una mateixa sessió (mateix tauler, llum i càmera, posicions semblants). Repartir-les a l'atzar posaria fotos gairebé idèntiques a train i a test. Hem assignat els grups per ordre del codi (simple i determinista) i hem comprovat que les 12 classes són a totes les particions i que no hi ha duplicats (noms, MD5, dHash). L'única diferència que hem trobat és que test és més dens (secció 2.4).
-- **96 px davant 64 px.** Amb la mateixa configuració, 64 px dona una macro-F1 de validació de 0,9835 davant 0,9762 i és 2,4 vegades més ràpid (66 s per època davant 156 s). Però la diferència (0,007) és més petita que l'oscil·lació entre èpoques, de manera que **no diem que 64 px sigui millor**, sinó que no és pitjor i és molt més barat. La decisió final es prendrà a la fase 2B amb validació (secció 5.1).
+- **96 px davant 64 px.** Amb la mateixa configuració, 64 px dona una macro-F1 de validació de 0,9835 davant 0,9762 i és 2,4 vegades més ràpid (66 s per època davant 156 s). Però la diferència (0,007) és més petita que l'oscil·lació entre èpoques, de manera que **no diem que 64 px sigui millor**, sinó que no és pitjor i és molt més barat. La decisió final es prendrà a la fase 2B amb validació (secció 5.1). *Decisió presa a la 2B: 64 px (secció 5.2).*
 - **Marge del 10 %.** Protegeix contra caixes del detector una mica justes (etapa 5) amb poc cost: la fracció del retall coberta per altres caixes passa de 0,144 a 0,160 i la peça encara ocupa 80 dels 96 px. És una decisió de preprocessament presa amb train i inspecció visual, no ajustada amb validació (secció 4.1).
 - **Configuració base de la CNN.** Una xarxa petita (99.228 paràmetres) perquè entrenem a CPU i la fase 2B necessita diverses comparacions: la versió amb el doble de filtres triga 2,6 vegades més per lot. És deliberadament simple (Adam 10⁻³, lot de 128, sense augmentació ni pesos de classe) perquè serveixi de **referència** per a les modificacions. El checkpoint es tria per macro-F1 de validació perquè l'accuracy està dominada pels peons (secció 4.1).
 - **Localització a 640 px i mostra fixada abans d'ajustar.** A 640 px les línies del tauler encara fan centenars de píxels i tot va molt més ràpid; les cantonades es porten a l'original amb la `Transformacio` registrada. Hem fixat la mostra de 20 imatges de validació abans de provar cap mètode, per no triar sense voler les imatges que surten bé (secció 4.2).
@@ -89,7 +89,7 @@ La revisió intermèdia no té entrega: hi portem els notebooks i els resultats 
 
 ## Pla per acabar
 
-1. **Fase 2B (classificació).** Una modificació justificada amb comparació controlada (augmentació, pèrdua ponderada o taxa d'aprenentatge decreixent) decidida amb macro-F1 de validació; elecció de 64 o 96 px; avaluació final a test (accuracy, macro-F1, matriu de confusió) i anàlisi d'errors de tipus i de color; desar el model i el preprocessament.
+1. **Fase 2B (classificació)** — *feta després de la revisió; vegeu les seccions 5.2, 5.3 i 6.1.* Una modificació justificada amb comparació controlada (augmentació, pèrdua ponderada o taxa d'aprenentatge decreixent) decidida amb macro-F1 de validació; elecció de 64 o 96 px; avaluació final a test (accuracy, macro-F1, matriu de confusió) i anàlisi d'errors de tipus i de color; desar el model i el preprocessament.
 2. **Fase 3 (localització).** Configuració inicial i una variant (color o regularitat 2D), perfils de projecció i Fourier abans i després de rectificar, i valoració visual correcte / parcial / incorrecte de les 20 imatges de validació fixades i de 20 de test.
 3. **Fase 4 (detecció, a Google Colab).** Detector d'una classe «peça» amb pesos preentrenats (no entrenats amb aquest dataset), exportant les dades amb el mateix manifest; llindar de confiança i NMS triats amb validació; P, R i F1 amb IoU ≥ 0,5 i aparellament un a un amb codi propi.
 4. **Fase 5 (integració).** Punt de suport de cada detecció i filtrat pel quadrilàter (el mateix detector abans i després), retalls de l'original i classificació amb la CNN, assignació a caselles amb la homografia i matriu 8 × 8; avaluació del sistema complet.
@@ -389,7 +389,13 @@ A 640 × 640 i a 640 × 480 les caixes s'ajusten a les peces igual que a l'origi
 
 ## 3.2 Resolució de cada etapa
 
-[Pendent · Fases 2–4: taula amb la resolució triada a cada etapa i la justificació experimental (temps, memòria i pèrdua de detall).]
+| Etapa | Resolució | Justificació experimental |
+|---|---|---|
+| 2 · Classificador | retalls de **64 × 64 px** des de l'original | amb el protocol estable i 2 llavors, 96 px no millora la macro-F1 de validació (−0,0029 i −0,0044) i costa 2,4 vegades més per època (133 s davant 56 s) i 2,25 vegades més memòria (784 MB davant 348 MB de retalls de train); a 64 px la peça encara ocupa uns 53 px (secció 5.2) |
+| 3 · Localització del tauler | 640 px (exploració preliminar) | pendent de la fase 3 |
+| 4 · Detector | — | pendent de la fase 4 |
+
+[Pendent · Fases 3–4: resolució triada a les etapes 3 i 4 i la seva justificació (temps, memòria i pèrdua de detall).]
 
 # 4. Mètodes
 
@@ -473,6 +479,48 @@ Aquesta és la **configuració de referència** amb què compararem les modifica
 Hem guardat el checkpoint de la millor època a `RESULTATS/models/cnn_base_96px.pt`, i al costat un JSON amb la configuració completa (arquitectura, preprocessament amb la mida, el marge i la normalització, paràmetres d'entrenament, millor època i mètriques de validació), de manera que l'etapa 5 pugui reproduir exactament el preprocessament. L'historial per època és a `RESULTATS/historials/cnn_base_96px.csv`.
 
 Per fer viable l'entrenament a CPU hem fet servir dos detalls tècnics: els retalls es llegeixen de la memòria cau i es mantenen a la memòria RAM, i la xarxa treballa en format de memòria *channels last*, que en el nostre equip accelera les convolucions; només canvia l'ordre de les operacions i, per tant, els arrodoniments.
+
+### Un protocol estable per poder comparar (fase 2B)
+
+A la fase 2A vam veure que la macro-F1 de validació oscil·lava molt d'una època a l'altra (secció 5.1). Amb aquest soroll, comparar dues configuracions pel seu millor checkpoint seria comparar dos pics, i no sabríem si una diferència petita la causa el canvi o l'atzar. Per això, **abans de provar cap modificació**, hem fixat un protocol comú per a totes les execucions de la fase 2B (`NOTEBOOKS/02_classificacio_peces.ipynb` §4.1; codi a `CODI/classificacio/experiments.py`):
+
+| Element | Fase 2A | Fase 2B (protocol comú) | Per què |
+|---|---|---|---|
+| Taxa d'aprenentatge | 10⁻³ constant | 10⁻³ que baixa fins a 0 seguint un cosinus | al final els passos són petits i el model deixa de saltar |
+| Èpoques | màxim 30, parada anticipada | 15 fixes, les mateixes per a totes | a la 2A les millors èpoques van ser l'11 (64 px) i la 15 (96 px) |
+| Model que s'avalua | millor època de validació | model final (última època) | no triem pics de validació |
+| Llavors | 42 | 42 i 43 | mesurar quant canvia el resultat només per l'atzar |
+
+> **Per entendre-ho · taxa d'aprenentatge decreixent (cosinus).** La taxa d'aprenentatge és la mida de cada pas que fa l'optimitzador. Si es manté gran fins al final, els pesos continuen saltant d'una època a l'altra i el resultat depèn de l'època exacta en què parem. Amb el decreixement en cosinus, la taxa val 10⁻³ · ½ · (1 + cos(π t / T)), on t és el lot actual i T el total de lots: comença a 10⁻³, baixa a poc a poc i a les últimes èpoques és tan petita que els pesos gairebé no es mouen. Així el model final és estable i no cal triar cap època amb validació.
+
+> **Per entendre-ho · llavors, soroll d'entrenament i comparació aparellada.** La llavor fixa els pesos inicials i l'ordre en què la xarxa veu els lots. Dues llavors diferents donen dos models una mica diferents amb la mateixa configuració: aquesta diferència és el **soroll d'entrenament**, i cap diferència entre configuracions més petita que ell és fiable. En una **comparació aparellada**, comparem dues configuracions amb la **mateixa llavor**: comencen amb els mateixos pesos i veuen els lots en el mateix ordre, de manera que la diferència és deguda al canvi i no a l'atzar. Si el canvi és bo, ho ha de ser amb totes les llavors.
+
+Amb aquest protocol hem entrenat sis configuracions. Cadascuna canvia **una sola cosa** respecte a la seva referència (§4.2):
+
+| Configuració | Canvi | Per què la provem |
+|---|---|---|
+| `base_64` | — (referència: 64 px, sense augmentació ni pesos) | a la 2A, 64 px no va ser pitjor que 96 px i és 2,4 vegades més ràpida |
+| `lrconst_64` | taxa d'aprenentatge constant, com a la 2A | comprovar que el cosinus és el que estabilitza la validació |
+| `aug_64` | augmentació de dades (volteig horitzontal, escala ±10 %, translació ±6 %, brillantor i contrast ±20 %) | sobreajust a la 2A; les caixes del detector no seran exactes; canvis de llum |
+| `aug_esborrat_64` | `aug_64` + esborrat aleatori (p = 0,5, del 2 al 12 % del retall) | la primera causa d'error són les peces veïnes que tapen part de la peça |
+| `pesos_64` | pèrdua ponderada amb pesos N / (12 · n_c) calculats amb train | desequilibri 10:1 entre peons i dames |
+| `base_96` | retalls de 96 px | triar la resolució amb el protocol estable |
+
+> **Per entendre-ho · augmentació de dades.** Consisteix a mostrar a la xarxa, a cada època, versions lleugerament modificades dels retalls de train (en mirall, una mica desplaçats o ampliats, més clars o més foscos). La xarxa veu més varietat i no pot memoritzar cada exemple, cosa que redueix el sobreajust. Les transformacions han de conservar la classe: una peça en mirall continua sent la mateixa peça, però no l'hem girada cap per avall (no passa mai a les fotos) ni li hem canviat el to (el color forma part de la classe). L'augmentació només s'aplica a train; validació i test es veuen sempre sense modificar. L'**esborrat aleatori** (*random erasing*) tapa un rectangle petit del retall amb gris, com quan una peça veïna en tapa una part.
+
+> **Per entendre-ho · pèrdua ponderada.** Amb l'entropia creuada normal, cada retall pesa igual, i com que la meitat dels retalls són peons, la xarxa «s'esforça» sobretot a encertar peons. Amb la pèrdua ponderada multipliquem la pèrdua de cada retall per un pes que depèn de la seva classe, N / (12 · n_c), on n_c és el nombre de retalls de la classe a train: la dama negra (774 retalls) pesa 3,20 i el peó negre (7.804), 0,32. Així, totes les classes contribueixen igual a la pèrdua total.
+
+![Retalls de train de 64 px, un per classe: originals (primera fila), dues mostres de l'augmentació (files 2 i 3) i augmentació amb esborrat aleatori (fila 4).](RESULTATS/figures/cnn_2B_augmentacio_exemples.png)
+
+Els paràmetres de l'augmentació els hem fixat abans d'entrenar, per raons físiques, i no els hem ajustat amb validació. Com que el gris del marge també s'aclareix o s'enfosqueix amb la brillantor, la xarxa no pot fer servir el gris com a referència de color; ho hem considerat inofensiu.
+
+**Regla de decisió.** Per no triar sense voler la configuració que «surti millor» per atzar, hem escrit la regla abans de veure cap resultat (§4.3). Una modificació s'adopta si, comparada amb la seva referència amb la mateixa llavor, (1) millora la macro-F1 de validació del model final **a totes dues llavors** i (2) la millora mitjana és més gran que la dispersió de la referència entre llavors (el soroll). 96 px només s'adopta si guanya 64 px amb la mateixa regla, perquè costa més del doble. El model final és l'execució amb la **llavor 42** de la configuració guanyadora (llavor fixada a priori, per no triar la llavor que surti millor). Test només s'avalua una vegada, amb el model final.
+
+**Execució.** Les 12 execucions (6 configuracions × 2 llavors) s'han llançat des de la terminal com un procés independent (`python -m CODI.classificacio.experiments …`), amb el log a `RESULTATS/historials/experiments_2B/log.txt`, i han trigat 214 min en total. Cada execució desa l'historial, el model final, les probabilitats de validació i una fila a `RESULTATS/historials/resum_experiments_2B.csv`; si el procés s'interromp, en tornar-lo a llançar salta les execucions acabades. El pla inicial eren 3 llavors (≈ 5,5 h); l'hem reduït a 2 (≈ 3,7 h). Abans de llançar-ho, hem comprovat que el bucle de la 2A, amb el codi nou, reprodueix exactament la primera època de l'entrenament de la 2A (diferència 0 en totes les mètriques).
+
+### Classificador final per a l'etapa 5
+
+El model triat (secció 5.2) es desa a `RESULTATS/models/classificador_final/` amb dos fitxers: `model.pt` (pesos) i `classificador.json`, que conté l'arquitectura, **tot el preprocessament** (retall de la foto original, marge del 10 %, gris 114 fins a quadrat, 64 px, normalització calculada amb train), el mapatge d'etiquetes 0–11, l'origen (configuració i llavor) i les mètriques de validació i test. La classe `ClassificadorPeces` (`CODI/classificacio/classificador.py`) ho carrega i, amb `classificar_caixes(imatge, caixes)`, retalla i classifica qualsevol caixa `[x, y, w, h]` en píxels de la foto original, retornant la classe i la seva probabilitat (la confiança del classificador, que mantindrem separada de la del detector). Hem comprovat que, aplicada a les 32 caixes d'una foto de validació, dona exactament les mateixes probabilitats que els retalls de la memòria cau (diferència 0; §7).
 
 ## 4.2 Localització i rectificació del tauler
 
@@ -663,13 +711,100 @@ A 64 px, la xarxa obté una macro-F1 de validació una mica més alta, és **2,4
 
 Esperàvem que el detall de 96 px ajudés a distingir peces semblants. Una hipòtesi per explicar que no sigui així és que, a 64 px, la peça encara ocupa uns 53 px, suficients per veure'n la silueta, i que els filtres de les últimes capes cobreixen una fracció més gran de la peça. La decisió final de resolució es prendrà a la fase 2B, amb validació i amb la configuració final.
 
-[Pendent · Fase 2B: modificació justificada (augmentació, regularització o tractament del desequilibri) comparada amb aquesta configuració base, elecció de la resolució i avaluació final a test.]
+## 5.2 Classificador: modificacions i elecció del model (validació)
+
+Tots els resultats d'aquesta secció són de **validació** i surten de `NOTEBOOKS/02_classificacio_peces.ipynb` §4.4–4.5. Cada configuració s'ha entrenat amb el protocol estable (secció 4.1) i amb les llavors 42 i 43; avaluem sempre el model de l'última època.
+
+| Configuració | Macro-F1 llavor 42 | Macro-F1 llavor 43 | Macro-F1 mitjana | Accuracy mitjana | Rang de la macro-F1 a les 5 últimes èpoques | Temps per època |
+|---|---|---|---|---|---|---|
+| `base_64` | 0,9863 | 0,9895 | 0,9879 | 0,9923 | 0,0035 | 56 s |
+| `lrconst_64` | 0,9576 | 0,9692 | 0,9634 | 0,9751 | 0,0337 | 55 s |
+| `aug_64` | 0,9850 | 0,9747 | 0,9798 | 0,9884 | 0,0070 | 63 s |
+| `aug_esborrat_64` | 0,9787 | 0,9814 | 0,9800 | 0,9881 | 0,0057 | 64 s |
+| `pesos_64` | 0,9865 | 0,9864 | 0,9864 | 0,9904 | 0,0027 | 56 s |
+| `base_96` | 0,9833 | 0,9851 | 0,9842 | 0,9905 | 0,0059 | 133 s |
+
+![Macro-F1 de validació a cada època per a les sis configuracions (línia contínua: llavor 42; discontínua: llavor 43). A la dreta, ampliació de les últimes èpoques.](RESULTATS/figures/cnn_2B_corbes_validacio.png)
+
+Aplicant la regla de decisió (comparació aparellada, `exp.comparar`):
+
+| Comparació (mateixa llavor) | Δ llavor 42 | Δ llavor 43 | Soroll de la referència | Decisió |
+|---|---|---|---|---|
+| cosinus (`base_64`) davant taxa constant (`lrconst_64`) | +0,0287 | +0,0203 | 0,0115 | **s'adopta** |
+| `aug_64` davant `base_64` | −0,0013 | −0,0148 | 0,0032 | no |
+| `aug_esborrat_64` davant `aug_64` | −0,0063 | +0,0067 | 0,0103 | no |
+| `pesos_64` davant `base_64` | +0,0002 | −0,0031 | 0,0032 | no |
+| `base_96` davant `base_64` | −0,0029 | −0,0044 | 0,0032 | no |
+
+Què n'hem après:
+
+- **La taxa decreixent és el canvi que més pesa.** El cosinus supera la taxa constant a totes dues llavors (+0,0245 de mitjana, el doble del soroll) i, sobretot, és estable: a les 5 últimes èpoques la macro-F1 es mou en un rang de 0,0035, davant de 0,0337 amb taxa constant. Amb taxa constant, el model final depèn de l'època en què parem: amb la llavor 42, el cavall negre queda amb una F1 de 0,793. Això confirma la hipòtesi de la fase 2A: l'oscil·lació venia de la taxa constant, no de la validació.
+- **El soroll d'entrenament és d'unes 3 mil·lèsimes.** La mateixa configuració `base_64` dona 0,9863 i 0,9895 segons la llavor. Totes les altres diferències amb la base són d'aquest ordre o tenen signes diferents segons la llavor.
+- **L'augmentació elimina el sobreajust però no millora la validació.** La distància entre la macro-F1 de train i la de validació passa de 0,0121 a 0,0008 (§4.4), però la macro-F1 de validació baixa (−0,0013 i −0,0148). Ho interpretem així: la base ja generalitza bé a sessions noves del mateix entorn, i amb 15 èpoques la xarxa amb augmentació encara no ha après del tot train (0,981 de macro-F1 de train sobre retalls augmentats). Potser necessitaria més èpoques, però provar-ho seria canviar dues coses alhora.
+- **L'esborrat aleatori perjudica les peces que es distingeixen per un detall.** Té la F1 més baixa del cavall negre (0,950): tapar el cap del cavall esborra justament el que el distingeix.
+- **La pèrdua ponderada no aporta res de manera consistent.** Millora la dama blanca (F1 de 0,985 a 0,992), però empitjora una mica l'alfil i el cavall negres. És coherent amb el que vam veure a la 2A: les classes minoritàries no són les pitjors; la dificultat és la forma.
+- **96 px no és millor que 64 px**, ni tan sols amb el protocol estable, i costa 2,4 vegades més per època (133 s davant 56 s) i 2,25 vegades més memòria (784 MB de retalls de train davant 348 MB).
+
+![F1 per classe a validació (mitjana de les dues llavors) per a cada configuració (esquerra) i diferència amb base_64 (dreta).](RESULTATS/figures/cnn_2B_f1_per_classe.png)
+
+**Model final: `base_64` amb la llavor 42.** Són retalls de 64 px i Adam 10⁻³ amb decreixement en cosinus durant 15 èpoques, avaluant el model de l'última època, sense augmentació ni pesos de classe. A validació obté una macro-F1 de 0,9863 i una accuracy de 0,9913. Respecte a la configuració inicial de la 2A, doncs, la **modificació justificada que adoptem és la taxa d'aprenentatge decreixent amb èpoques fixes**. Les altres quatre modificacions (augmentació, esborrat aleatori, pèrdua ponderada i resolució) les hem comparat de manera controlada i no les adoptem. No hem afegit una tercera llavor: la segona millor configuració (`pesos_64`) ja empitjora la base amb la llavor 43, i cap resultat de la llavor 44 podria fer-la complir la regla.
+
+> **Per entendre-ho · per què un resultat negatiu també és un resultat.** Que l'augmentació o la pèrdua ponderada no millorin no vol dir que l'experiment hagi fallat: ens diu on **no** és el límit del classificador. Si el problema fos el sobreajust, l'augmentació hauria ajudat; si fos el desequilibri, ho hauria fet la pèrdua ponderada. Com que no ho fan, i els errors són de forma (secció 6.1), sabem que per millorar caldria atacar les oclusions i les vistes difícils, no afegir més regularització.
+
+## 5.3 Classificador: avaluació final a test
+
+Hem avaluat **una sola vegada** el model final a test, sense canviar res després (`NOTEBOOKS/02_classificacio_peces.ipynb` §5):
+
+| Mètrica | Validació (6.173 retalls) | Test (7.237 retalls) |
+|---|---|---|
+| Accuracy | 0,9913 | **0,9842** |
+| Macro-F1 | 0,9863 | **0,9751** |
+| Errors | 54 | 114 (1,58 %) |
+| Pèrdua (entropia creuada) | 0,0317 | 0,0455 |
+
+La macro-F1 baixa 0,011 de validació a test. És el que esperàvem per dos motius: test és més dens (21,4 % d'imatges amb les 32 peces, el doble que validació; secció 2.4) i, per tant, té més oclusions; i, encara que ja no triem cap pic d'època, la configuració l'hem triat amb validació, de manera que el valor de validació és lleugerament optimista. **El resultat que reportem és el de test.**
+
+![F1 per classe a test (esquerra; barres fosques = peces negres) i matriu de confusió normalitzada per files (dreta), model final.](RESULTATS/figures/cnn_final_test_f1_confusio.png)
+
+| Classe | DN | CN | RN | AN | AB | TN | DB | RB | CB | PN | TB | PB |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| F1 a test | 0,935 | 0,952 | 0,956 | 0,962 | 0,978 | 0,980 | 0,981 | 0,982 | 0,987 | 0,992 | 0,998 | 0,998 |
+
+Les **quatre classes amb la F1 més baixa són negres** (dama, cavall, rei i alfil); totes les blanques estan per sobre de 0,978. Per sessions de test, G087 és la més difícil (55 errors, macro-F1 0,969), davant de G091 (28 errors, 0,981) i G099 (31 errors, 0,972) (§5).
 
 [Pendent · Fases 3–5: localització del tauler, detector i sistema complet.]
 
 # 6. Anàlisi d'errors
 
-[Pendent · Fases 2–5.]
+## 6.1 Classificador (test)
+
+Classifiquem els errors del model final a test com a la secció 5.1: una confusió entre etiquetes a ±6 és de **color**, una entre etiquetes del mateix color és de **tipus**, i la resta, de tipus i color (`NOTEBOOKS/02_classificacio_peces.ipynb` §6):
+
+| Tipus d'error (test) | Errors | % dels errors |
+|---|---|---|
+| Tipus (mateix color, una altra peça) | 111 | 97,4 |
+| Només color | 2 | 1,8 |
+| Tipus i color | 1 | 0,9 |
+
+Com a validació, la xarxa **pràcticament no confon mai el color**: en 7.237 retalls, només 3 tenen el color equivocat. Si ajuntem les dues peces de cada tipus, les confusions principals són dama → rei (18), cavall → alfil (12), torre → peó (9), cavall → peó (9) i rei → alfil (7). La més freqüent de totes és **dama negra → rei negre** (17 casos, el 7 % de les dames negres).
+
+![Vint-i-quatre errors de test del model final triats a l'atzar amb la llavor fixa: classe real → predita (probabilitat de la predita). Es mostren els retalls de 96 px per veure'ls millor; el model ha treballat amb els de 64 px.](RESULTATS/figures/cnn_final_test_errors.png)
+
+Als retalls mal classificats hi tornem a veure les causes de la fase 2A, amb una que ara pesa més:
+
+1. **Peces negres amb poc contrast.** A 64 px, els detalls del capdamunt d'una peça negra (la corona de la dama, la creu del rei, les merlets de la torre) són pocs píxels foscos. Sis dels 24 errors de la mostra són dames negres preses per reis negres, i hi ha torres negres confoses amb peons, dames o cavalls.
+2. **Vistes zenitals** (sobretot a la sessió G087): un cavall negre vist des de dalt és una taca negra i es classifica com a peó.
+3. **Altres peces dins el retall.** Un peó negre darrere un alfil blanc gran es classifica com a alfil blanc (l'únic error de tipus i color de la mostra), i un rei blanc envoltat d'altres peces, com a alfil.
+
+Cap de les modificacions de la secció 5.2 ataca directament aquestes causes, cosa que explica que no milloressin la base. La resolució de 96 px podria haver ajudat amb els detalls de les peces negres, però a validació no ho ha fet.
+
+![Distribució de la probabilitat de la classe predita per als encerts i per als errors, model final a test.](RESULTATS/figures/cnn_final_test_confianca.png)
+
+**La confiança separa bé els encerts dels errors.** El 72,8 % dels errors tenen una probabilitat de la classe predita inferior a 0,7, davant de només l'1,2 % dels encerts (§6). És una informació útil per a l'etapa 5: podrem marcar com a dubtoses les caselles amb confiança baixa en lloc d'acceptar-ne la classe a cegues.
+
+> **Per entendre-ho · la confiança d'una predicció.** La softmax dona una probabilitat per a cada classe, i la de la classe predita és la **confiança** del model en la seva resposta. Un model ben calibrat té poca confiança quan s'equivoca. No és una garantia (hi ha errors amb probabilitat 0,9 o més, sobretot quan una altra peça domina el retall), però permet ordenar les prediccions de més a menys fiables.
+
+[Pendent · Fases 3–5.]
 
 # 7. Conclusions i limitacions
 
@@ -680,7 +815,10 @@ Limitacions que ja hem identificat:
 - Les peces capturades no estan anotades, de manera que les deteccions fora del tauler compten com a errors encara que siguin peces reals (secció 2.1).
 - El terra de totes les escenes és una moqueta de quadres, un patró de damer que pot confondre la localització del tauler (secció 2.3).
 - Les classes estan molt desequilibrades (ràtio 10 entre peons i dames), cosa que pot fer que el classificador falli més les classes minoritàries (secció 2.3).
-- La macro-F1 de validació del classificador oscil·la molt entre èpoques i la validació només té 3 sessions; el valor del model triat és lleugerament optimista i les diferències petites entre configuracions no són concloents (secció 5.1).
+- A la fase 2A, la macro-F1 de validació oscil·lava molt entre èpoques. A la 2B ho hem resolt amb la taxa d'aprenentatge decreixent, però el soroll entre llavors (≈ 0,003) continua limitant les diferències que podem detectar, i només hem fet servir 2 llavors per configuració (secció 5.2).
+- Les comparacions s'han fet amb 15 èpoques fixes. És possible que l'augmentació necessités més èpoques per aprofitar-se; no ho hem provat (secció 5.2).
+- El classificador falla sobretot en peces negres (dama negra a test: F1 0,935), on els detalls distintius són pocs píxels foscos (seccions 5.3 i 6.1).
+- La validació només té 3 sessions i test, 3 més: la macro-F1 de test (0,9751) és una estimació amb incertesa, i la sessió G087 sola ja té gairebé la meitat dels errors (secció 5.3).
 - Moltes caixes contenen part d'altres peces per la perspectiva; és la causa principal dels errors del classificador i també afectarà els retalls del detector (secció 5.1).
 - La localització del tauler només està explorada de manera preliminar: el primer intent falla en taulers plens, quan el marc substitueix la vora de la quadrícula o quan les línies de la taula i la moqueta encaixen en una sèrie regular (secció 4.2).
 
@@ -694,8 +832,10 @@ Limitacions que ja hem identificat:
 - **Transformacions de coordenades**: `CODI/dades/coordenades.py` (redimensionat amb marges i pas de caixes i punts entre l'original i la imatge reduïda, en tots dos sentits).
 - **Retalls del classificador**: `CODI/classificacio/retalls.py`, amb marge del 10 %, marges grisos fins a quadrat i `INTER_AREA`; memòria cau a `RESULTATS/retalls/` (no es puja a git i es regenera des del notebook 02 en uns 75 s).
 - **Classificador (configuració base)**: pesos a `RESULTATS/models/cnn_base_96px.pt` i `cnn_base_64px.pt`, configuració completa (arquitectura, preprocessament, normalització, entrenament i mètriques de validació) als `.json` del mateix nom, normalització a `normalitzacio_96px.json` i `normalitzacio_64px.json`, i historials per època a `RESULTATS/historials/`.
+- **Classificador, experiments de la fase 2B**: `CODI/classificacio/experiments.py` (configuracions, protocol i regla de decisió), `augmentacio.py` i `entrenament.py` (`entrenar_epoques_fixes`); historials a `RESULTATS/historials/experiments_2B/`, taula resum a `RESULTATS/historials/resum_experiments_2B.csv`, log a `RESULTATS/historials/experiments_2B/log.txt`, i models finals i probabilitats de validació de cada execució a `RESULTATS/models/experiments_2B/`. Per repetir-los: `python -m CODI.classificacio.experiments base_64 lrconst_64 aug_64 aug_esborrat_64 pesos_64 base_96 --llavors 42 43`.
+- **Classificador final**: `RESULTATS/models/classificador_final/` (`model.pt` = `base_64` amb la llavor 42, i `classificador.json` amb el preprocessament, les etiquetes i les mètriques), carregat amb `CODI/classificacio/classificador.py`.
 - **Localització del tauler (preliminar)**: `CODI/tauler/localitzacio.py` (Canny, Hough amb supressió de no-màxims, agrupació en dues famílies, criteri de regularitat i homografia) i mostra fixa de validació a `RESULTATS/particions/mostra_tauler_val.csv`, generada per `CODI/tauler/mostra.py` (estratificada per grup i densitat, llavor 42).
-- **Llavor**: 42 (`CODI/config.py`), per a tots els processos aleatoris (inicialització de pesos, ordre dels lots, augmentacions, selecció d'exemples), amb els algorismes deterministes de PyTorch activats.
+- **Llavor**: 42 (`CODI/config.py`), per a tots els processos aleatoris (inicialització de pesos, ordre dels lots, augmentacions, selecció d'exemples), amb els algorismes deterministes de PyTorch activats. A la fase 2B, cada configuració s'entrena també amb la llavor 43 per mesurar el soroll; l'augmentació fa servir un generador propi (llavor + 1000) perquè l'ordre dels lots sigui idèntic amb augmentació i sense.
 - **Entorn**: Python 3.12, PyTorch per a CPU; versions exactes a `requirements.txt`.
 
 [Pendent: configuracions finals, procedència dels pesos preentrenats, repartiment de la feina i citacions de codi i models.]
@@ -747,6 +887,14 @@ Limitacions que ja hem identificat:
 - **Homografia**: transformació projectiva de 8 paràmetres entre dos plans; es determina amb 4 correspondències de punts.
 - **Vista rectificada**: imatge del tauler vista «des de dalt», obtinguda aplicant la homografia; aquí, de 512 × 512 px.
 - **Criteri de regularitat**: en el nostre localitzador, buscar 9 línies que encaixin amb un espaiat regular vist en perspectiva.
+- **Decreixement en cosinus de la taxa d'aprenentatge (*cosine annealing*)**: horari en què la taxa d'aprenentatge baixa des del valor inicial fins a 0 seguint mig període d'un cosinus; fa que el model final sigui estable.
+- **Model final i millor checkpoint**: el model final és el de l'última època; el millor checkpoint és el de l'època amb la millor mètrica de validació (un pic, i per tant un valor optimista).
+- **Soroll d'entrenament**: variació del resultat d'una mateixa configuració quan només canvia la llavor (pesos inicials i ordre dels lots).
+- **Comparació aparellada**: comparar dues configuracions amb la mateixa llavor, de manera que comencen igual i només difereixen en el canvi que estudiem.
+- **Augmentació de dades**: transformacions aleatòries que conserven la classe (mirall, escala, translació, brillantor, contrast) aplicades als exemples de train a cada època.
+- **Esborrat aleatori (*random erasing*)**: augmentació que tapa un rectangle petit del retall amb un color neutre.
+- **Pèrdua ponderada**: entropia creuada en què cada exemple es multiplica per un pes que depèn de la seva classe; aquí N / (12 · n_c), perquè totes les classes contribueixin igual.
+- **Confiança d'una predicció**: probabilitat que la softmax dona a la classe predita.
 
 # Annex B. Preguntes per preparar la revisió
 
@@ -796,13 +944,13 @@ Preguntes que ens pot fer el professor i com les respondríem.
 
 **Per què oscil·la la corba de validació i què fareu?** Hi veiem dues causes probables. La taxa d'aprenentatge és constant (10⁻³), de manera que al final de l'entrenament Adam encara fa passos grans i la frontera de decisió es mou d'una època a l'altra. A més, la validació són només 3 sessions: els retalls d'una sessió s'assemblen molt, i un petit canvi del model pot fer-ne fallar molts alhora (a 96 px, la macro-F1 passa de 0,962 a 0,855 i torna a 0,961 en tres èpoques). Té dues conseqüències: el valor de validació del model triat és optimista, perquè triem un pic, i les diferències entre configuracions més petites que l'oscil·lació no són concloents (per això no diem que 64 px sigui millor que 96). A la fase 2B provarem una taxa d'aprenentatge decreixent com a modificació controlada, informarem també la mitjana de les últimes èpoques i, si les diferències són petites, repetirem les configuracions candidates amb 2–3 llavors. L'estimació honesta del rendiment serà la de test, que no hem tocat.
 
-**Quin rendiment té el model base?** A validació, accuracy 0,9844 i macro-F1 0,9762 a 96 px, amb 96 errors de 6.173 retalls. No l'hem avaluat a test: ho farem només amb el model final de la fase 2B.
+**Quin rendiment té el model base?** A validació, accuracy 0,9844 i macro-F1 0,9762 a 96 px, amb 96 errors de 6.173 retalls. No l'hem avaluat a test: a test només hem avaluat el model final de la fase 2B (macro-F1 0,9751).
 
 **Quins errors fa?** Pràcticament tots són de tipus (93 de 96) i cap és només de color. Les causes que veiem són una altra peça dins el retall (sobretot peons tapats per peces més grans), les vistes gairebé zenitals i les peces negres sobre caselles fosques.
 
 **Com distingiu un error de tipus d'un de color?** Per com hem definit les etiquetes: 0–5 negres i 6–11 blanques amb el mateix ordre de tipus. El tipus és l'etiqueta mòdul 6 i el color, la divisió entera per 6. Dues etiquetes a ±6 són la mateixa peça de l'altre color.
 
-**Per què no feu servir 64 px si dona millor resultat?** Perquè la diferència de macro-F1 (0,9835 davant 0,9762) és més petita que l'oscil·lació entre èpoques i només tenim un entrenament per mida. Sí que sabem que 64 px no és pitjor i que és 2,4 vegades més ràpida, i per això és la candidata principal per a la fase 2B, on decidirem amb validació.
+**Per què no feu servir 64 px si dona millor resultat?** Perquè la diferència de macro-F1 (0,9835 davant 0,9762) és més petita que l'oscil·lació entre èpoques i només tenim un entrenament per mida. Sí que sabem que 64 px no és pitjor i que és 2,4 vegades més ràpida, i per això és la candidata principal per a la fase 2B, on decidirem amb validació. *(A la 2B, amb el protocol estable i dues llavors, 96 px tampoc no ha estat millor —−0,0029 i −0,0044— i ens hem quedat 64 px; vegeu les preguntes de la fase 2B més avall.)*
 
 **Per què la CNN té 4 blocs i acaba amb una mitjana global?** Quatre blocs porten un retall de 96 px a mapes de 6 × 6 i fan que les últimes capes vegin pràcticament tota la peça. La mitjana global resumeix cada mapa en un número: la xarxa té pocs paràmetres (99.228), sobreajusta menys que amb capes denses grans i la mateixa arquitectura serveix per a 64 i 96 px.
 
@@ -810,7 +958,7 @@ Preguntes que ens pot fer el professor i com les respondríem.
 
 **La xarxa sobreajusta?** Una mica: a la millor època, la macro-F1 és de 0,994 a train i de 0,976 a validació. És esperable sense augmentació ni regularització, i és una de les coses que la fase 2B pot millorar.
 
-**Per què feu servir parada anticipada i com trieu el model?** Perquè la xarxa aprèn train ràpidament i, a partir d'un punt, entrenar més no millora la validació. Aturem quan la macro-F1 de validació fa 5 èpoques que no millora i ens quedem el checkpoint de la millor època. Selecció amb validació, mai amb test.
+**Per què feu servir parada anticipada i com trieu el model?** Perquè la xarxa aprèn train ràpidament i, a partir d'un punt, entrenar més no millora la validació. Aturem quan la macro-F1 de validació fa 5 èpoques que no millora i ens quedem el checkpoint de la millor època. Selecció amb validació, mai amb test. *(A la fase 2B l'hem substituïda per 15 èpoques fixes amb taxa decreixent i el model final, perquè triar el millor checkpoint era triar un pic de validació.)*
 
 **Com aplicareu la CNN a les deteccions?** Amb exactament el mateix preprocessament, que està desat amb el model: retall de la foto original amb el marge del 10 %, gris fins a quadrat, la mateixa mida i la normalització calculada amb train. La funció de retall ja accepta qualsevol caixa.
 
@@ -835,3 +983,31 @@ Preguntes que ens pot fer el professor i com les respondríem.
 **Com avaluareu la localització si no hi ha cantonades anotades?** Visualment, com demana l'enunciat: per a les 20 imatges de validació fixades i 20 de test, mirarem si el quadrilàter inclou tot el tauler, si exclou el marc i si la quadrícula s'alinea, i classificarem cada cas com a correcte, parcial o incorrecte. Ho reportarem com a valoració manual, no com a exactitud geomètrica.
 
 **L'entrenament és reproduïble?** Sí: llavor 42 per a Python, NumPy i PyTorch, generador fix per a l'ordre dels lots, algorismes deterministes de PyTorch, partició fixa al manifest i retalls regenerables des del notebook. El checkpoint i la configuració completa estan desats.
+
+### Preguntes sobre la fase 2B (classificador final)
+
+**Quina és la modificació justificada que heu adoptat?** La taxa d'aprenentatge decreixent amb un cosinus i 15 èpoques fixes, avaluant el model final en lloc del millor checkpoint. La comparació és controlada: mateixa xarxa, mateixes dades, mateixes llavors i mateix ordre dels lots, i només canvia l'horari de la taxa. Amb el cosinus, la macro-F1 de validació millora +0,0287 i +0,0203 amb les dues llavors respecte a la taxa constant, i la corba és unes deu vegades més estable a les últimes èpoques (rang de 0,0035 davant 0,0337).
+
+**Per què no adopteu l'augmentació, si redueix el sobreajust?** Perquè la nostra regla demana que millori la macro-F1 de validació a totes les llavors, i no ho fa (−0,0013 i −0,0148). Sí que elimina la distància entre train i validació (de 0,0121 a 0,0008), però la base ja generalitza bé a sessions noves del mateix entorn. A més, amb 15 èpoques la xarxa amb augmentació encara no ha après del tot train. Potser amb més èpoques ajudaria, però provar-ho seria canviar dues coses alhora.
+
+**Si la pèrdua ponderada no millora, vol dir que el desequilibri no importa?** Vol dir que no és el que limita aquest classificador. Les classes minoritàries (les dames) no són les pitjors en general, i la pèrdua ponderada millora la dama blanca però empitjora una mica els cavalls i l'alfil negres: el balanç és nul (+0,0002 i −0,0031). Els errors són de forma: peces negres amb poc contrast, vistes zenitals i oclusions.
+
+**Com sabeu que una diferència és real i no casualitat?** Entrenant cada configuració amb dues llavors i comparant-les llavor a llavor. La mateixa configuració base dona 0,9863 i 0,9895 només canviant la llavor: aquest és el soroll (0,0032). Una modificació només compta si millora amb totes les llavors i la millora mitjana supera aquest soroll. La regla la vam escriure abans de veure els resultats.
+
+**Per què només 2 llavors?** Per temps de CPU: cada execució triga 14 min a 64 px i 33 min a 96 px. Les 3 llavors previstes eren ≈ 5,5 h; amb 2, 3,6 h. Havíem previst una tercera llavor per a les finalistes si quedaven més a prop que el soroll, però no ha calgut: la segona millor (`pesos_64`) ja empitjora amb la llavor 43, i cap resultat de la tercera podria fer-la complir la regla.
+
+**Per què el model final és el de la llavor 42 i no el de la 43, que surt millor a validació?** Perquè triar la llavor amb la millor validació seria tornar a triar un pic, i el resultat seria optimista. La llavor del model final la vam fixar abans d'entrenar (la 42, la del projecte).
+
+**Per què 64 px i no 96?** Amb el protocol estable i dues llavors, 96 px queda per sota de 64 px (−0,0029 i −0,0044) i costa 2,4 vegades més per època i 2,25 vegades més memòria. Que no ajudi pot ser perquè, a 64 px, la peça ocupa encara uns 53 px, suficients per veure'n la silueta.
+
+**Quin és el resultat final del classificador?** A test, accuracy 0,9842 i macro-F1 0,9751 (114 errors de 7.237 retalls). L'hem avaluat una sola vegada, amb el model ja triat, i no hem canviat res després. A validació, el mateix model tenia 0,9913 i 0,9863.
+
+**Per què test dona pitjor que validació?** Per dos motius. Test és més dens (el doble d'imatges amb les 32 peces), de manera que hi ha més oclusions. I la configuració s'ha triat amb validació, de manera que el valor de validació és una mica optimista. Per això reportem el de test.
+
+**Quins errors fa el model final?** El 97,4 % són de tipus; només 3 de 7.237 retalls tenen el color equivocat. Les quatre classes pitjors són negres; la confusió més freqüent és dama negra → rei negre (17 casos), seguida de cavall negre → alfil negre. Les causes són el poc contrast dels detalls de les peces negres a 64 px, les vistes zenitals i les peces veïnes dins el retall.
+
+**Podeu saber quan el classificador s'equivoca?** En part, amb la confiança. El 72,8 % dels errors de test tenen una probabilitat de la classe predita inferior a 0,7, davant de l'1,2 % dels encerts. A l'etapa 5 podrem marcar aquestes caselles com a dubtoses.
+
+**Com fareu servir el classificador a l'etapa 5?** Amb `ClassificadorPeces.carregar()` i `classificar_caixes(imatge, caixes)`: llegeix el preprocessament del JSON desat amb el model, retalla cada caixa del detector de la foto original exactament com a train (marge del 10 %, gris fins a quadrat, 64 px, normalització de train) i retorna la classe i la seva confiança. Hem comprovat que dona les mateixes probabilitats que els retalls de la memòria cau.
+
+**Com sabeu que el codi nou no ha canviat la fase 2A?** El codi de la 2B s'ha afegit sense tocar les funcions de la 2A, i ho hem comprovat entrenant una època amb el bucle de la 2A: les sis mètriques coincideixen exactament amb les de l'historial desat. El notebook 02 sencer es torna a executar sense errors.
