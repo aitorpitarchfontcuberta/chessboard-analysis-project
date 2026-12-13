@@ -24,3 +24,10 @@ HISTORIALS = RESULTATS / "historials"   # historials d'entrenament (CSV), sí qu
 MIDES_RETALL = (64, 96)
 MIDA_RETALL = 96
 MARGE_RETALL = 0.10                     # marge relatiu afegit a cada costat de la caixa abans de retallar
+
+# Fase 2B: protocol estabilitzat i comparacions controlades (CODI/classificacio/experiments.py)
+EXPERIMENTS_MODELS = MODELS / "experiments_2B"          # checkpoints finals i prediccions de val de cada execució
+EXPERIMENTS_HISTORIALS = HISTORIALS / "experiments_2B"  # historial per època de cada execució
+RESUM_EXPERIMENTS = HISTORIALS / "resum_experiments_2B.csv"  # una fila per execució (configuració × llavor)
+LLAVORS_EXPERIMENTS = (LLAVOR, LLAVOR + 1, LLAVOR + 2)   # 42, 43, 44
+CLASSIFICADOR_FINAL = MODELS / "classificador_final"    # model final + etiquetes + preprocessament (etapa 5)
