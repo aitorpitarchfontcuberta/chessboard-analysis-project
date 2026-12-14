@@ -14,7 +14,7 @@ cumpliendo **todos** sus criterios de aceptación, actualizando el informe y mar
 | 2B | Etapa 2: modificación justificada, evaluación en test, errores | Hecha |
 | R | Preparar la revisión intermedia | Hecha |
 | 3 | Etapa 3: localización y rectificación del tablero | Hecha (valoración visual pendiente de confirmar por Aitor y Miquel) |
-| 4 | Etapa 4: detector de piezas (Colab) | Pendiente |
+| 4 | Etapa 4: detector de piezas (Colab) | En curso: datos exportados y notebook de Colab listo; falta entrenar en Colab y evaluar en local |
 | 5 | Etapa 5: integración y matriz 8×8 | Pendiente |
 | 6 | Informe final y preparación del oral | Pendiente |
 
@@ -173,11 +173,23 @@ Dudas abiertas: confirmar la valoración visual; señal adicional de fallo en la
 
 ## Fase 4 — Etapa 4: detección de piezas
 
-Notebook `04_deteccio_peces.ipynb` · código `CODI/deteccio/`. Entrenamiento en **Google Colab con GPU**.
+Notebooks: `04_deteccio_colab.ipynb` (entrenamiento, se ejecuta en **Google Colab con GPU**) y `04_deteccio_peces.ipynb`
+(evaluación en local) · código `CODI/deteccio/`.
 
-- [ ] Detector de una clase «peça» con pesos preentrenados (p. ej. YOLO de Ultralytics preentrenado en COCO; **no** un modelo
-      ya entrenado con este dataset). Exportar los datos al formato del detector usando el mismo manifest.
-- [ ] Documentar arquitectura, resolución, pesos iniciales, augmentations y configuración.
+- [x] Exportar los datos al formato YOLO desde el manifest oficial: `CODI/deteccio/exportar_yolo.py`.
+      Una clase 0 «peca»; fotos (todas cuadradas, 3024 o 3072 px) reducidas a **1024 × 1024** sin padding; etiquetas
+      normalizadas; transformación por imagen en `RESULTATS/deteccio/transformacions_yolo.json`; recuentos y
+      comprobaciones en `RESULTATS/deteccio/resum_exportacio_yolo.json` (error de ida y vuelta ≤ 0,0023 px, 0 cajas
+      recortadas); verificación visual en `RESULTATS/figures/deteccio_verificacio_exportacio_yolo.png`.
+      `RESULTATS/deteccio/yolo_peces.zip` (train + val + data.yaml, ~616 MB; **test fuera del zip**, no se sube a git).
+- [x] Notebook de Colab con instrucciones paso a paso: YOLO11s preentrenado en COCO (`yolo11s.pt`, release v8.4.0 de
+      ultralytics/assets), Ultralytics 8.4.239 fijado, imgsz 1024, 50 épocas, patience 10, batch 16, seed 42,
+      augmentations por defecto; proyecto en Drive con reanudación automática; resultados en
+      `MyDrive/PIV_escacs/resultats_detector/yolo11s_1024/`.
+- [ ] Entrenar en Colab (Aitor) y copiar `best.pt`, `results.csv`, `args.yaml`, JSON y gráficas a
+      `RESULTATS/deteccio/entrenament/`; descargar el notebook de Colab con salidas.
+- [ ] Documentar arquitectura, resolución, pesos iniciales, augmentations y configuración (borrador ya en el notebook
+      de Colab §5; pasar al informe 4.3 con las cifras reales del entrenamiento).
 - [ ] Umbral de confianza y NMS elegidos con validación.
 - [ ] P, R, F1 con IoU ≥ 0,5 y emparejamiento uno a uno (implementación propia en `CODI/deteccio/metriques.py`); opcional mAP@0.5.
 - [ ] Omisiones, duplicados y detecciones de piezas capturadas.

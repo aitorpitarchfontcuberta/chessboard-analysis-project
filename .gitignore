@@ -19,3 +19,7 @@ RESULTATS/retalls/
 INFORME/~$*
 *.pt
 *.pth
+
+# Exportació YOLO per al detector (es regenera amb python -m CODI.deteccio.exportar_yolo)
+RESULTATS/deteccio/yolo_peces/
+RESULTATS/deteccio/*.zip

@@ -36,3 +36,12 @@ CLASSIFICADOR_FINAL = MODELS / "classificador_final"    # model final + etiquete
 TAULER = RESULTATS / "tauler"                                   # sortides de l'etapa 3 (CSV petits, es pugen a git)
 VALORACIO_TAULER = TAULER / "valoracio_visual_mostres.csv"      # valoració visual correcte / parcial / incorrecte
 CANTONADES_VAL_TEST = TAULER / "cantonades_val_test.csv"        # cantonades + homografia de totes les val i test
+
+# Fase 4: detecció de peces (CODI/deteccio/). L'entrenament es fa a Google Colab (NOTEBOOKS/04_deteccio_colab.ipynb).
+DETECCIO = RESULTATS / "deteccio"
+YOLO_DADES = DETECCIO / "yolo_peces"                       # exportació YOLO (imatges + etiquetes; no es puja a git)
+YOLO_ZIP = DETECCIO / "yolo_peces.zip"                     # el que es puja a Drive (train + val; no es puja a git)
+TRANSFORMACIONS_YOLO = DETECCIO / "transformacions_yolo.json"  # original <-> imatge exportada, per imatge
+RESUM_EXPORTACIO_YOLO = DETECCIO / "resum_exportacio_yolo.json"  # recomptes i comprovacions de l'exportació
+ENTRENAMENT_DETECTOR = DETECCIO / "entrenament"            # fitxers descarregats de Colab (best.pt, results.csv...)
+MIDA_DETECTOR = 1024                                       # costat de la imatge d'entrada del detector (px)

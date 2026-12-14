@@ -1,0 +1,81 @@
+{
+ "mida": 1024,
+ "qualitat_jpeg": 95,
+ "mides_originals": {
+  "3024x3024": 1447,
+  "3072x3072": 630
+ },
+ "imatges_amb_padding": 0,
+ "per_particio": {
+  "train": {
+   "imatges": 1471,
+   "caixes": 29732,
+   "al_zip": true
+  },
+  "val": {
+   "imatges": 302,
+   "caixes": 6173,
+   "al_zip": true
+  },
+  "test": {
+   "imatges": 304,
+   "caixes": 7237,
+   "al_zip": false
+  }
+ },
+ "caixes_retallades_als_limits": 0,
+ "error_anada_tornada_max_px": 0.0023040000000946748,
+ "mida_caixes_per_resolucio": [
+  {
+   "mida": 512,
+   "amplada_mediana": 21.0,
+   "amplada_p5": 16.3,
+   "amplada_min": 11.8,
+   "alcada_mediana": 33.7,
+   "pct_amplada_<16px": 3.85,
+   "iou_desplacament_2px": 0.741
+  },
+  {
+   "mida": 640,
+   "amplada_mediana": 26.2,
+   "amplada_p5": 20.3,
+   "amplada_min": 14.8,
+   "alcada_mediana": 42.1,
+   "pct_amplada_<16px": 0.03,
+   "iou_desplacament_2px": 0.786
+  },
+  {
+   "mida": 800,
+   "amplada_mediana": 32.8,
+   "amplada_p5": 25.4,
+   "amplada_min": 18.5,
+   "alcada_mediana": 52.6,
+   "pct_amplada_<16px": 0.0,
+   "iou_desplacament_2px": 0.824
+  },
+  {
+   "mida": 1024,
+   "amplada_mediana": 42.0,
+   "amplada_p5": 32.5,
+   "amplada_min": 23.7,
+   "alcada_mediana": 67.4,
+   "pct_amplada_<16px": 0.0,
+   "iou_desplacament_2px": 0.859
+  }
+ ],
+ "zip": {
+  "fitxer": "yolo_peces.zip",
+  "mida_MB": 616.4,
+  "n_imatges": 1773,
+  "n_etiquetes": 1773,
+  "conte_test": false
+ },
+ "imatges_verificacio": [
+  "G000_IMG000_jpg.rf.c7957f5b2d59a05c8c0d40c64b518bca.jpg",
+  "G006_IMG029_jpg.rf.c76a0281ac005ad6d2be276be8346c6a.jpg",
+  "G083_IMG030_jpg.rf.71a9db6ca096388040bda9138fe39fce.jpg",
+  "G091_IMG097_jpg.rf.ffd51dd133290e8b80f9d95c1aafc58f.jpg"
+ ],
+ "figura_verificacio": "RESULTATS/figures/deteccio_verificacio_exportacio_yolo.png",
+ "data_yaml": "# Dataset de peces d'escacs, una sola classe (etapa 4). Generat per CODI/deteccio/exportar_yolo.py\n# 'path' és on el notebook de Colab descomprimeix el zip; test no s'inclou a propòsit.\npath: /content/yolo_peces\ntrain: images/train\nval: images/val\nnames:\n  0: peca\n"
+}

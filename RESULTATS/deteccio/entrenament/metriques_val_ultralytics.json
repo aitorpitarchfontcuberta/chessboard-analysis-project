@@ -1,0 +1,7 @@
+{
+ "mAP50": 0.9998889845736134,
+ "mAP50-95": 0.9454761678342258,
+ "P": 0.999675869368906,
+ "R": 0.9992470056658191,
+ "nota": "Avaluador d'Ultralytics (conf=0.001, NMS IoU=0.7). No són les mètriques de l'informe."
+}
