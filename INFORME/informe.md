@@ -31,7 +31,7 @@ El treball pràctic es fa en uns notebooks de Jupyter, un per etapa, que contene
 |---|---|
 | `NOTEBOOKS/01_preparacio_dades.ipynb` | Etapa 1: lectura del dataset, mapatge d'etiquetes, exploració, particions i verificació de coordenades |
 | `NOTEBOOKS/02_classificacio_peces.ipynb` | Etapa 2: CNN de classificació de peces |
-| `NOTEBOOKS/03_localitzacio_tauler.ipynb` | Etapa 3: localització i rectificació del tauler (de moment, exploració preliminar) |
+| `NOTEBOOKS/03_localitzacio_tauler.ipynb` | Etapa 3: localització i rectificació del tauler (configuració inicial, variant, perfils i Fourier, valoració visual i localitzador per a l'etapa 5) |
 | `NOTEBOOKS/04_deteccio_peces.ipynb` | Etapa 4: detector de peces (pendent) |
 | `NOTEBOOKS/05_integracio.ipynb` | Etapa 5: integració i matriu 8 × 8 (pendent) |
 
@@ -47,7 +47,7 @@ El codi reutilitzable que criden els notebooks és a la carpeta `CODI/` (un subp
 | 1 | Preparació de dades | Fet: mapatge d'etiquetes, exploració, exemples, particions i verificació de coordenades | 01 |
 | 2 | Classificació (CNN) | Fet: retalls, CNN base, protocol estable (taxa en cosinus), 5 modificacions comparades amb 2 llavors, 64 px, test (macro-F1 0,9751), anàlisi d'errors i classificador final desat | 02 |
 | R | Revisió intermèdia | Fet: guia per a la revisió (secció següent), notebooks 01 i 02 reexecutats sense errors | — |
-| 3 | Localització del tauler | En curs (preliminar): mostra fixa de 20 imatges de validació, exploració d'histogrames, vores i Hough, i primer intent de quadrilàter i homografia; falta la fase 3 completa | 03 |
+| 3 | Localització del tauler | Fet: configuració inicial (Hough + regularitat 1D) i variant (tria per semblança amb un damer), perfils i Fourier, valoració visual de 20 imatges de validació (inicial 4 / 7 / 9, variant 19 / 0 / 1 correctes / parcials / incorrectes) i de 20 de test amb la variant (18 / 1 / 1); cantonades de totes les imatges de validació i test desades per a l'etapa 5. Valoració visual pendent de confirmar per tots dos | 03 |
 | 4 | Detecció de peces | Pendent | 04 |
 | 5 | Integració i 8 × 8 | Pendent | 05 |
 
@@ -90,7 +90,7 @@ La revisió intermèdia no té entrega: hi portem els notebooks i els resultats 
 ## Pla per acabar
 
 1. **Fase 2B (classificació)** — *feta després de la revisió; vegeu les seccions 5.2, 5.3 i 6.1.* Una modificació justificada amb comparació controlada (augmentació, pèrdua ponderada o taxa d'aprenentatge decreixent) decidida amb macro-F1 de validació; elecció de 64 o 96 px; avaluació final a test (accuracy, macro-F1, matriu de confusió) i anàlisi d'errors de tipus i de color; desar el model i el preprocessament.
-2. **Fase 3 (localització).** Configuració inicial i una variant (color o regularitat 2D), perfils de projecció i Fourier abans i després de rectificar, i valoració visual correcte / parcial / incorrecte de les 20 imatges de validació fixades i de 20 de test.
+2. **Fase 3 (localització)** — *feta després de la revisió; vegeu les seccions 4.2, 5.4, 5.5 i 6.2.* Configuració inicial i una variant (color o regularitat 2D), perfils de projecció i Fourier abans i després de rectificar, i valoració visual correcte / parcial / incorrecte de les 20 imatges de validació fixades i de 20 de test.
 3. **Fase 4 (detecció, a Google Colab).** Detector d'una classe «peça» amb pesos preentrenats (no entrenats amb aquest dataset), exportant les dades amb el mateix manifest; llindar de confiança i NMS triats amb validació; P, R i F1 amb IoU ≥ 0,5 i aparellament un a un amb codi propi.
 4. **Fase 5 (integració).** Punt de suport de cada detecció i filtrat pel quadrilàter (el mateix detector abans i després), retalls de l'original i classificació amb la CNN, assignació a caselles amb la homografia i matriu 8 × 8; avaluació del sistema complet.
 5. **Fase 6 (informe final i oral).** Completar les vuit seccions, revisar la coherència de les xifres i preparar les preguntes de l'annex B.
@@ -392,10 +392,10 @@ A 640 × 640 i a 640 × 480 les caixes s'ajusten a les peces igual que a l'origi
 | Etapa | Resolució | Justificació experimental |
 |---|---|---|
 | 2 · Classificador | retalls de **64 × 64 px** des de l'original | amb el protocol estable i 2 llavors, 96 px no millora la macro-F1 de validació (−0,0029 i −0,0044) i costa 2,4 vegades més per època (133 s davant 56 s) i 2,25 vegades més memòria (784 MB davant 348 MB de retalls de train); a 64 px la peça encara ocupa uns 53 px (secció 5.2) |
-| 3 · Localització del tauler | 640 px (exploració preliminar) | pendent de la fase 3 |
+| 3 · Localització del tauler | còpia de **640 × 640 px** per trobar les línies; cantonades i homografia a l'**original**; vista rectificada de 512 × 512 | les línies del tauler fan centenars de píxels fins i tot a 640 px (a V08, la vora superior de la quadrícula en fa 317, uns 40 per casella), i la configuració inicial triga 1,06 s per imatge i la variant, uns 2 s (secció 4.2). Les cantonades es porten a l'original amb la `Transformacio` i la homografia es calcula allà, de manera que la reducció no limita la precisió de la vista rectificada més enllà de l'error de la línia a 640 px (≈ 5 px a l'original per píxel). No hem comparat altres resolucions: el temps ja era acceptable i els errors de la configuració inicial no venien de línies mal detectades sinó de la tria |
 | 4 · Detector | — | pendent de la fase 4 |
 
-[Pendent · Fases 3–4: resolució triada a les etapes 3 i 4 i la seva justificació (temps, memòria i pèrdua de detall).]
+[Pendent · Fase 4: resolució triada a l'etapa 4 i la seva justificació (temps, memòria i pèrdua de detall).]
 
 # 4. Mètodes
 
@@ -524,9 +524,9 @@ El model triat (secció 5.2) es desa a `RESULTATS/models/classificador_final/` a
 
 ## 4.2 Localització i rectificació del tauler
 
-> **Estat: exploració preliminar.** El que segueix és una primera exploració preparada per a la revisió intermèdia (`NOTEBOOKS/03_localitzacio_tauler.ipynb`). Volíem poder explicar com abordarem l'etapa i quines dificultats hi veiem, no resoldre-la. Els paràmetres s'han provat només amb unes poques imatges de validació i no estan ajustats de manera sistemàtica. El test no s'ha fet servir.
+L'objectiu de l'etapa és trobar automàticament el quadrilàter de la **quadrícula de joc**, sense el marc amb lletres i números, i rectificar-lo a una vista de 512 × 512 on cada casella sigui un quadrat de 64 × 64 px. El dataset no té les cantonades del tauler anotades, de manera que el resultat només es pot valorar visualment. Tot el treball és a `NOTEBOOKS/03_localitzacio_tauler.ipynb` i el codi, a `CODI/tauler/`.
 
-L'objectiu de l'etapa és trobar automàticament el quadrilàter de la **quadrícula de joc**, sense el marc amb lletres i números, i rectificar-lo a una vista de 512 × 512 on cada casella sigui un quadrat de 64 × 64 px. El dataset no té les cantonades del tauler anotades, de manera que el resultat només es pot valorar visualment.
+Hem comparat dues configuracions que només difereixen en **com es tria el quadrilàter final**: la **configuració inicial**, que és la cadena que vam construir per a la revisió intermèdia, sense cap canvi, i una **variant** que verifica cada candidat a la vista rectificada. Primer expliquem les peces comunes (mostra, reducció, histogrames, vores, Hough, criteri de regularitat i homografia), després els perfils de projecció i Fourier, la variant i, finalment, el localitzador que farà servir l'etapa 5. Els resultats són a les seccions 5.4 (validació) i 5.5 (test), i l'anàlisi de fallades, a la 6.2.
 
 ### Mostra fixa de 20 imatges de validació
 
@@ -536,7 +536,7 @@ Abans de provar cap mètode hem fixat la mostra de 20 imatges de validació que 
 2. dins de cada grup, ordenar les imatges pel nombre de peces anotades i dividir-les en tants estrats contigus com imatges toquen al grup;
 3. triar una imatge a l'atzar de cada estrat, amb la llavor 42.
 
-Així cada grup aporta imatges de tot el seu rang de densitats. Etiquetant cada imatge segons els terços del nombre de peces de validació (densitat baixa ≤ 15 peces, mitjana ≤ 27, alta > 27), la mostra té **7 imatges de densitat baixa, 7 de mitjana i 6 d'alta**, de 8 a 32 peces. Està desada a `RESULTATS/particions/mostra_tauler_val.csv` i **no es canviarà**: el notebook la llegeix del fitxer i només comprova que el criteri la reprodueix. Les 20 imatges de test per a la valoració final es triaran amb el mateix criteri.
+Així cada grup aporta imatges de tot el seu rang de densitats. Etiquetant cada imatge segons els terços del nombre de peces de validació (densitat baixa ≤ 15 peces, mitjana ≤ 27, alta > 27), la mostra té **7 imatges de densitat baixa, 7 de mitjana i 6 d'alta**, de 8 a 32 peces. Està desada a `RESULTATS/particions/mostra_tauler_val.csv` i **no s'ha canviat** des de la revisió intermèdia: el notebook la llegeix del fitxer i només comprova que el criteri la reprodueix. Les 20 imatges de test de la valoració final s'han triat amb el mateix criteri, i només un cop decidit tot (secció 5.5).
 
 ![Distribució del nombre de peces a validació amb les imatges de la mostra marcades per grup, i les 20 imatges de la mostra.](RESULTATS/figures/tauler_mostra_val.png)
 
@@ -544,7 +544,7 @@ Així cada grup aporta imatges de tot el seu rang de densitats. Etiquetant cada 
 
 ### Reducció a 640 px i registre de l'escala
 
-La localització treballa sobre una còpia de 640 × 640 px de cada foto, feta amb la funció de redimensionat amb marges de la secció 3.1. Com que les fotos són quadrades no hi ha marges, i l'escala és de 0,20833 per a les fotos de 3.072 px i de 0,21164 per a les de 3.024 px. Guardem la `Transformacio` de cada imatge: les cantonades que trobem a 640 px s'han de portar a l'original abans d'aplicar-hi la geometria (§2).
+La localització treballa sobre una còpia de 640 × 640 px de cada foto, feta amb la funció de redimensionat amb marges de la secció 3.1. Com que les fotos són quadrades no hi ha marges, i l'escala és de 0,20833 per a les fotos de 3.072 px i de 0,21164 per a les de 3.024 px. Guardem la `Transformacio` de cada imatge: les cantonades que trobem a 640 px es porten a l'original abans de calcular la homografia final (§2 i §3.4).
 
 ### Histogrames: seleccionen regions però no localitzen
 
@@ -554,7 +554,7 @@ Hem comparat l'histograma de la imatge sencera amb el d'una regió que sabem que
 
 Dins del tauler, la intensitat és **bimodal** (caselles fosques i peces negres cap a 45–65, caselles blanques cap a 205–230). L'histograma de la imatge sencera, en canvi, està dominat per la taula de fusta (intensitat 110–150, saturació 150–170), perquè el tauler n'ocupa una part petita. A més, fora del tauler també hi ha píxels molt clars i molt foscos (el marge del paper, les peces capturades, la moqueta de quadres). Com que l'histograma no conserva on és cada píxel, **no pot dir on és el tauler**.
 
-El color sí que serveix per **seleccionar regions candidates**. Amb una retroprojecció de l'histograma de to i saturació del tauler (§3.1), la fusta desapareix i, contra el que esperàvem, també gairebé tota la moqueta: el blanc càlid i el marró del tauler són diferents dels grisos freds de la moqueta. La regió seleccionada, però, té la vora irregular, inclou el marc i té forats a les peces i a moltes caselles fosques; no dona les quatre cantonades. A més, l'histograma de referència l'hem calculat amb la mateixa imatge; en un mètode real caldria aprendre'l amb imatges de train.
+El color sí que serveix per **seleccionar regions candidates**. Amb una retroprojecció de l'histograma de to i saturació del tauler (§3.1), la fusta desapareix i, contra el que esperàvem, també gairebé tota la moqueta: el blanc càlid i el marró del tauler són diferents dels grisos freds de la moqueta. La regió seleccionada, però, té la vora irregular, inclou el marc i té forats a les peces i a moltes caselles fosques; no dona les quatre cantonades. A més, aquest histograma de referència l'hem calculat amb la mateixa imatge, cosa que no es pot fer en un mètode real. Més avall l'aprenem amb imatges de train i comprovem si serveix per a la variant.
 
 ![Retroprojecció de l'histograma de to i saturació del tauler sobre la imatge (V18 i V07) i píxels seleccionats com a «color de tauler».](RESULTATS/figures/tauler_retroprojeccio_color.png)
 
@@ -572,7 +572,7 @@ Sobre la imatge en gris apliquem un **suavitzat gaussià** i el detector de vore
 
 ![Vores de Canny de V07 sense suavitzat i amb suavitzat gaussià de σ = 1,5 i σ = 3.](RESULTATS/figures/tauler_canny_suavitzat.png)
 
-Sense suavitzat, Canny marca la textura de les peces, els punts i les lletres del marc i vores irregulars, i Hough troba 6,6 vegades més línies candidates que amb σ = 1,5. Amb σ = 3 en queden poques, però les vores de les caselles es trenquen a prop de les peces i la doble línia del marc s'ajunta. Per a l'exploració hem fet servir σ = 1,5, un compromís que haurem de fixar de manera sistemàtica a la fase 3.
+Sense suavitzat, Canny marca la textura de les peces, els punts i les lletres del marc i vores irregulars, i Hough troba 6,6 vegades més línies candidates que amb σ = 1,5. Amb σ = 3 en queden poques, però les vores de les caselles es trenquen a prop de les peces i la doble línia del marc s'ajunta. Hem fet servir σ = 1,5, un compromís entre els dos extrems, i l'hem mantingut a la configuració inicial (més avall expliquem per què no hem ajustat aquests paràmetres).
 
 > **Per entendre-ho · el detector de Canny i el suavitzat.** Una vora és un lloc on la intensitat canvia bruscament, és a dir, on el **gradient** és gran. Canny calcula el gradient, es queda només amb els màxims locals en la direcció del gradient (vores d'un píxel de gruix) i aplica una **histèresi** amb dos llindars: un píxel amb gradient per sobre del llindar alt és vora, i un d'intermedi només ho és si està connectat a una vora forta. El gradient amplifica el soroll i les textures fines, i per això abans suavitzem la imatge amb un filtre gaussià: és un filtre passa-baixos que fa una mitjana ponderada dels veïns, tant més ampla com més gran és σ.
 
@@ -613,21 +613,88 @@ Hem comprovat també el pas a l'original (§3.4): portem les quatre cantonades a
 
 > **Per entendre-ho · la homografia.** Una homografia és la transformació que relaciona dues vistes d'un mateix pla. Porta cada punt (x, y) a `u = (a·x + b·y + c) / (g·x + h·y + 1)` i `v = (d·x + e·y + f) / (g·x + h·y + 1)`. Té 8 paràmetres (a–h) i cada correspondència de punts dona 2 equacions, de manera que 4 punts (les 4 cantonades del tauler i les 4 d'un quadrat) la determinen. Només és exacta per als punts del pla: per això, a la vista rectificada, les caselles queden quadrades però les peces, que sobresurten del pla, apareixen estirades.
 
-Per tenir una primera idea de l'estat del mètode l'hem aplicat, sense canviar cap paràmetre, a les 20 imatges de la mostra (§3.5). **No és la valoració formal**, que farem a la fase 3 amb el mètode definitiu. En una part de la mostra el quadrilàter segueix la quadrícula (p. ex. V04, V08, V18), i els errors es repeteixen en tres patrons: **desplaçament d'una fila o columna** (V03, V14), **salt a línies de fora del tauler** (V02, V07, V17) i **quadrilàter parcial** (V05).
-
-![Primer intent de quadrilàter sobre les 20 imatges de la mostra de validació (panoràmica preliminar, sense valoració formal).](RESULTATS/figures/tauler_mostra_val_preliminar.png)
-
-### Dificultats identificades i pla
+Abans de seguir, cal recordar les dificultats que va mostrar l'exploració preliminar amb aquesta cadena (§3.5), perquè són les que han guiat la variant:
 
 - **El marc**: la doble línia i la vora del paper són rectes llargues i molt contrastades, paral·leles a la quadrícula i a menys d'una casella. La vora exterior de la quadrícula, en canvi, només té contrast a les caselles fosques (la meitat), perquè les blanques toquen el marge blanc del paper.
 - **Les peces**: tapen les vores (sobretot en taulers plens), generen línies falses quan estan alineades i a la vista rectificada apareixen estirades.
 - **El fons**: la moqueta de quadres i la taula aporten línies rectes en direccions semblants a les del tauler.
 - **La perspectiva**: les línies d'una família no són paral·leles, l'espaiat canvia al llarg del tauler i les dues famílies poden formar angles lluny de 90°.
-- El criteri actual decideix cada família **per separat i en 1D**: no comprova que dins del quadrilàter hi hagi un damer de 8 × 8.
+- El criteri de regularitat decideix cada família **per separat i en 1D**: no comprova que dins del quadrilàter hi hagi un damer de 8 × 8. Per això, quan la vora de la quadrícula queda tapada o té poc contrast, una sèrie que comença a la línia del marc encaixa igual de bé i el quadrilàter queda **desplaçat una fila o una columna**.
 
-Per a la fase 3 completa fixarem aquesta cadena com a **configuració inicial** (revisant amb validació σ, els llindars, els vots i la tolerància) i la compararem amb **una variant** que canviï una sola cosa: limitar la cerca de línies a la regió de color de tauler, o puntuar cada quadrilàter candidat comprovant a la vista rectificada que les caselles alternen fosc i clar (regularitat 2D). Hi afegirem els perfils de projecció i la transformada de Fourier, i farem la valoració visual de les 20 imatges de validació fixades i de 20 de test.
+### Configuració inicial
 
-[Pendent · Fase 3: configuració inicial definitiva i variant, perfils de projecció i Fourier, valoració visual correcte / parcial / incorrecte de 20 imatges de validació i 20 de test.]
+La **configuració inicial** és exactament aquesta cadena, sense canviar cap paràmetre respecte a l'exploració (`CODI/tauler/localitzacio.py`, §3.5):
+
+| Pas | Paràmetres |
+|---|---|
+| Còpia reduïda | 640 × 640 px, amb la `Transformacio` desada |
+| Suavitzat i vores | gaussià σ = 1,5; Canny (50, 150) |
+| Hough | 1 px, 0,5°, ≥ 80 vots; supressió de no-màxims (8 px, 2°); 60 línies |
+| Famílies | k-means (k = 2) sobre (cos 2θ, sin 2θ); fusió de línies a menys de 6 px |
+| Criteri de regularitat | 9 línies, raó de perspectiva r de 0,6 a 1,67, tolerància del 15 % de l'espaiat, puntuació = coincidències − 0,5 · sobrants, ≥ 7 coincidències i costat ≥ 120 px |
+| Rectificació | homografia de les 4 cantonades a un quadrat de 512 × 512 px |
+
+No hem ajustat cap d'aquests paràmetres. L'exploració va mostrar que el problema no eren les línies que es trobaven (les vores bones hi solen ser) sinó **quina sèrie de 9 es triava**, i canviar σ o els vots no ataca això. A més, mantenir la inicial intacta fa que la comparació amb la variant sigui controlada. A la mostra triga **1,06 s per imatge**, incloent-hi la lectura de la foto original i la reducció.
+
+### Perfils de projecció i transformada de Fourier
+
+Per entendre què fa la rectificació hem calculat els **perfils de projecció** del gradient horitzontal (la suma, per a cada columna, del valor absolut de la derivada en x) i el seu **espectre** amb la FFT, abans i després de rectificar, en tres imatges amb densitats diferents (`NOTEBOOKS/03_localitzacio_tauler.ipynb` §4).
+
+![Perfil de projecció de |∂I/∂x| i mòdul de la seva FFT, abans de rectificar (còpia de 640 px) i després (vista rectificada de 512 px), per a V08 (8 peces), V18 (24) i V20 (32). Les línies vermelles marquen les vores de casella i les freqüències de 8, 16, 24 i 32 cicles.](RESULTATS/figures/tauler_perfils_fourier.png)
+
+**Abans de rectificar, el perfil no és periòdic**: per la perspectiva, l'espaiat de les columnes canvia d'un costat a l'altre, i el perfil barreja la quadrícula amb el marc, la taula i la moqueta. El pic dominant de l'espectre és a 2–6 cicles per amplada, que correspon a l'estructura gran de l'escena (on comença i on acaba el tauler), no a les caselles. **Després de rectificar**, el perfil té un pic a cada línia de la quadrícula (cada 64 px) i l'espectre té pics a 8 cicles per amplada i als seus harmònics. Mesurem la **periodicitat** com la fracció de l'energia de l'espectre que cau a 8, 16 i 24 cicles (±1): és del 37 % a V08, del 68 % a V18 i del 39 % a V20.
+
+Les **peces** afegeixen vores fora de les línies (a V18 hi ha pics secundaris entre les línies, i a V20, amb 32 peces, el pic dominant passa als 24 cicles), però no destrueixen la periodicitat perquè no estan alineades a una freqüència fixa. La **moqueta** és un damer de quadres molt més grans que les caselles: a la foto original aporta energia a freqüències baixes i línies en direccions semblants a les del tauler, que a l'espectre 2D es veuen com a franges. A la vista rectificada només hi és si el quadrilàter n'agafa una part.
+
+![Espectre 2D (logaritme del mòdul de la FFT) de V18 abans i després de rectificar. Els cercles marquen ±8 cicles als eixos i (±4, ±4) a les diagonals.](RESULTATS/figures/tauler_fourier_2d.png)
+
+A l'espectre 2D es veu el mateix: a la foto original, l'energia s'escampa en dues direccions inclinades (les dues famílies de línies, convergents); a la vista rectificada es concentra als eixos, a ±8 cicles, i a les diagonals (±4, ±4), que és la signatura d'un damer de 8 × 8.
+
+> **Per entendre-ho · perfil de projecció.** Un perfil de projecció resumeix una imatge en una corba: per a cada columna (o fila), sumem un valor de tots els seus píxels. Si sumem la intensitat del gradient horitzontal, les columnes on hi ha una vora vertical llarga donen un pic. En una vista rectificada del tauler, les 9 vores verticals de la quadrícula donen 9 pics equiespaiats; a la foto original, la perspectiva fa que les vores no siguin verticals ni equiespaiades i els pics es desdibuixen.
+
+> **Per entendre-ho · transformada de Fourier i periodicitat.** La transformada de Fourier descompon un senyal en una suma de sinusoides de diferents freqüències; el **mòdul** de cada component diu quanta energia té el senyal a aquella freqüència. Un senyal que es repeteix cada 64 px en una amplada de 512 té 8 repeticions, i per això té pics a 8 cicles per amplada i als múltiples (16, 24…), els **harmònics**, perquè els pics del perfil són estrets. Abans de calcular-la multipliquem el perfil per una **finestra de Hann**, que el porta suaument a zero als extrems i evita que el tall del senyal aparegui com a energia falsa a totes les freqüències. El mòdul no depèn de la **fase**, és a dir, de on comença el patró: dos perfils iguals però desplaçats tenen el mateix mòdul.
+
+Aquest últim punt és clau per a la pregunta de l'enunciat sobre si la periodicitat ajuda a comparar candidats. Un quadrilàter desplaçat una casella continua tenint línies cada 64 px: la periodicitat és gairebé igual, només canvia la fase. Ho hem comprovat a la mostra (§5.4): comparant el quadrilàter triat per la variant amb els seus 8 veïns desplaçats una casella, **el triat només és el més periòdic a 5 de 20 imatges**. La periodicitat sí que baixa amb errors grossos (el quadrilàter inicial de V17, que salta a la moqueta, té una periodicitat de 0,173, la més baixa), però la moqueta també és un damer i un tauler correcte amb moltes peces pot ser poc periòdic (V06, 0,275). Per tant, no la fem servir ni com a prova d'haver trobat el tauler ni com a criteri de tria.
+
+![Periodicitat (esquerra) i semblança amb el damer (centre) del quadrilàter triat per la variant i del millor dels seus 8 veïns desplaçats una casella, per a les 20 imatges de la mostra; a la dreta, les dues puntuacions en funció del nombre de peces.](RESULTATS/figures/tauler_periodicitat_vs_damer.png)
+
+### Variant: triar el quadrilàter per semblança amb un damer
+
+La variant canvia **una sola idea** respecte a la configuració inicial: **com es tria el quadrilàter final** (`CODI/tauler/verificacio.py`, §5). La detecció de línies, les famílies i el criteri de regularitat són els mateixos. En lloc de quedar-nos amb la millor sèrie 1D de cada família:
+
+1. guardem les **5 millors sèries 1D** de cada família amb el mateix criteri de regularitat (la primera és la que triaria la inicial), cosa que dona 5 × 5 = 25 quadrilàters;
+2. a cada quadrilàter li afegim els seus **8 veïns desplaçats una casella** en cada direcció (dx, dy ∈ {−1, 0, +1}), calculats a l'espai rectificat i portats a la foto amb la homografia inversa, de manera que el desplaçament segueix la perspectiva; en total, fins a 225 candidats per imatge;
+3. rectifiquem cada candidat a una vista petita de 128 × 128 px en gris (16 px per casella) i calculem la **semblança amb un damer ideal**: el valor absolut de la correlació de Pearson, píxel a píxel, entre la vista i un patró de +1 i −1 que alterna a cada casella;
+4. triem el candidat amb la semblança més alta.
+
+![V03: el quadrilàter base guanyador i els seus 8 veïns desplaçats una casella, amb la semblança amb el damer i la periodicitat de cadascun. En vermell, el triat.](RESULTATS/figures/tauler_variant_candidats.png)
+
+A l'exemple de V03, el quadrilàter de la configuració inicial té l'última fila fora i la franja del marc amb les lletres dins (semblança 0,554). Desplaçat una casella cap avall coincideix amb la quadrícula i la semblança puja a 0,669, la més alta dels nou; els que fan entrar més marc o taula baixen a 0,43–0,50. La periodicitat dels nou, en canvi, va de 0,31 a 0,38 i el més periòdic no és el correcte.
+
+Fem servir el **valor absolut** perquè no sabem si la casella de la cantonada que hem triat com a primera és fosca o clara (depèn de l'orientació de la foto): un damer en fase o en contrafase és igual de bo. El desplaçament d'una casella ataca directament l'error típic de la inicial, i les 5 hipòtesis per família donen marge per als casos en què la millor sèrie 1D és d'una altra part de l'escena.
+
+> **Per entendre-ho · correlació amb un patró (ajust de plantilla).** El coeficient de correlació de Pearson entre dues imatges del mateix tamany mesura si els seus píxels pugen i baixen junts: resta a cada imatge la seva mitjana, multiplica els píxels un a un, suma i divideix per les dues desviacions. Val 1 si una és una versió més clara o més contrastada de l'altra, −1 si és la inversa i 0 si no hi tenen relació. Comparar una imatge amb una **plantilla** ideal així s'anomena ajust de plantilla (*template matching*). No depèn de la il·luminació (resta la mitjana) ni del contrast (divideix per la desviació), només de la forma del patró, i a diferència de la periodicitat **sí que depèn de la fase**: un damer desplaçat mitja casella dona correlació 0.
+
+Hem considerat dues alternatives i les hem descartat amb la mostra de validació (§5.3 i §5.5):
+
+- **La mediana de cada casella** en lloc de la correlació píxel a píxel (la proposta inicial: comparar el signe esperat de les 64 caselles). Resumir cada casella en un valor fa la puntuació insensible a desajustos de fins a mitja casella i a franges del marc: triaria un candidat diferent a 19 de 20 imatges, i a V01 i V02 tria quadrilàters que inclouen el marc.
+- **Descartar línies fora de la regió de color de tauler**, amb l'histograma de to i saturació après amb 70 imatges de train (5 per grup, llavor 42, `CODI/tauler/color.py`). Per aprendre'l hem hagut de treure les caixes de les peces, perquè la fusta clara de les peces blanques té el mateix color que la taula. Fins i tot així, el color selecciona tot el paper: amb els quadrilàters de la variant, el 82 % (mediana) dels píxels de l'anell del marc tenen color de tauler, davant del 94 % de dins. **El color no pot distingir el marc de la quadrícula**, que és l'error més freqüent, i a més accepta les rajoles clares de la moqueta. Per això no l'hem fet servir, i la variant canvia només la tria.
+
+![Retroprojecció de l'histograma H-S après amb train, amb peces i sense peces a la regió de referència, sobre quatre imatges de validació.](RESULTATS/figures/tauler_color_train.png)
+
+![V01 i V02: quadrilàter triat puntuant amb la mediana de cada casella i amb la correlació píxel a píxel.](RESULTATS/figures/tauler_variant_mediana_vs_pixel.png)
+
+La variant triga uns **2 s per imatge** (§5.3), el doble que la inicial, de la qual és una ampliació.
+
+### Localitzador per a l'etapa 5
+
+La configuració final (la variant, triada a la secció 5.4) està empaquetada a `CODI/tauler/localitzador.py` amb la funció `localitzar_tauler(ruta_imatge)` (§8). Llegeix la foto original, la redueix a 640 px, aplica la variant i retorna:
+
+- les **4 cantonades en coordenades de la foto original**, desfent la reducció amb la `Transformacio`;
+- la **homografia** de l'original a la vista de 512 × 512 (cada casella, 64 × 64 px), calculada directament amb les cantonades a l'original;
+- una **puntuació de confiança**, que és la semblança amb el damer del quadrilàter triat, i una **marca de fallada** quan és inferior a 0,30 (llindar triat amb validació, secció 5.4).
+
+L'objecte retornat sap rectificar la foto i portar punts de la foto a casella (fila, columna), que és el que necessitarà l'etapa 5 amb els punts de suport de les deteccions. L'hem executat sobre totes les imatges de validació i de test, i el resultat és a `RESULTATS/tauler/cantonades_val_test.csv`: una fila per imatge amb les cantonades, els 9 coeficients de la homografia, la puntuació, la marca de fallada i el motiu.
 
 ## 4.3 Detector de peces
 
@@ -772,7 +839,64 @@ La macro-F1 baixa 0,011 de validació a test. És el que esperàvem per dos moti
 
 Les **quatre classes amb la F1 més baixa són negres** (dama, cavall, rei i alfil); totes les blanques estan per sobre de 0,978. Per sessions de test, G087 és la més difícil (55 errors, macro-F1 0,969), davant de G091 (28 errors, 0,981) i G099 (31 errors, 0,972) (§5).
 
-[Pendent · Fases 3–5: localització del tauler, detector i sistema complet.]
+## 5.4 Localització del tauler: valoració a validació i elecció
+
+Hem aplicat les dues configuracions a les 20 imatges de la mostra fixa de validació i hem valorat cada resultat visualment (`NOTEBOOKS/03_localitzacio_tauler.ipynb` §6). Per a cada imatge mirem dues vistes: el quadrilàter sobre la foto original i la vista rectificada **estesa**, que inclou una casella de marge al voltant del quadrilàter perquè es vegi si el marc queda fora i si s'ha perdut alguna fila. Els criteris, que segueixen els de l'enunciat, són:
+
+| Valoració | Criteri |
+|---|---|
+| correcte | el quadrilàter inclou les 64 caselles, exclou el marc i la quadrícula 8 × 8 coincideix amb les caselles (desajust inferior a un quart de casella) |
+| parcial | error d'una fila o columna com a màxim (entra una franja del marc i en queda fora una fila o columna), o quadrícula amb un desajust de més d'un quart de casella |
+| incorrecte | quadrilàter sobre línies de la taula o de la moqueta, error de més d'una fila, quadrícula no alineada amb les caselles o cap quadrilàter |
+
+> **Atenció: la valoració és una proposta.** L'ha feta un de nosaltres mirant les figures i la volem confirmar tots dos abans de l'informe final. Està desada a `RESULTATS/tauler/valoracio_visual_mostres.csv` amb el motiu de cada cas i una columna buida per a la valoració confirmada, i el notebook fa servir la confirmada quan existeix.
+
+| Configuració (20 imatges de validació) | Correcte | Parcial | Incorrecte |
+|---|---|---|---|
+| Inicial | 4 | 7 | 9 |
+| Variant | **19** | 0 | 1 |
+
+![Configuració inicial a les 20 imatges de validació: quadrilàter sobre l'original, amb la valoració proposada de cada imatge.](RESULTATS/figures/tauler_valoracio_val_inicial_quadrilaters.png)
+
+![Configuració inicial: vistes rectificades esteses (una casella de marge) amb la quadrícula 8 × 8.](RESULTATS/figures/tauler_valoracio_val_inicial_rectificades.png)
+
+![Variant a les 20 imatges de validació: quadrilàter sobre l'original.](RESULTATS/figures/tauler_valoracio_val_variant_quadrilaters.png)
+
+![Variant: vistes rectificades esteses amb la quadrícula 8 × 8.](RESULTATS/figures/tauler_valoracio_val_variant_rectificades.png)
+
+Amb la **configuració inicial**, els 7 parcials són tots el mateix error: la sèrie de línies està desplaçada una posició, de manera que entra la franja del marc d'un costat i en queda fora una fila o columna de l'altre. Els 9 incorrectes són quadrilàters que salten a la taula (V07) o a la moqueta (V17), desplaçaments de dues files (V02, V05, V10) i quadrícules que no s'alineen amb les caselles (V01, V06, V11, V14). La **variant** corregeix tots els desplaçaments d'una fila o columna i també els salts a la taula i a la moqueta: 7 de 7 correctes a densitat baixa i mitjana i 5 de 6 a densitat alta. L'únic incorrecte és V14 (secció 6.2).
+
+**Triem la variant com a configuració final.** La diferència (19 correctes davant de 4) és molt més gran que qualsevol dubte de la valoració visual. El seu cost és el doble de temps per imatge (uns 2 s davant d'1,06 s), que és acceptable.
+
+Hem de dir, però, que **aquest resultat de validació és optimista**: hem dissenyat la variant mirant aquestes mateixes 20 imatges (hi hem descartat la mediana per casella i el color perquè hi fallaven). L'estimació honesta és la de test (secció 5.5).
+
+### Llindar de confiança
+
+L'etapa 5 necessita saber quan no es pot fiar del tauler. Fem servir com a confiança la **semblança amb el damer** del quadrilàter triat i hem fixat un llindar amb validació (§6.3). La mostra només té un incorrecte, massa poc per fixar-lo, de manera que hem localitzat les 302 imatges de validació i hem valorat també, amb els mateixos criteris, les **10 de fora de la mostra amb la puntuació més baixa** (B01–B10 al CSV), que són les candidates més probables a fallada.
+
+![Esquerra: puntuació de les imatges de validació valorades (mostra i 10 més baixes de fora) segons la valoració. Dreta: histograma de la puntuació de les 302 imatges de validació, amb el llindar de 0,30.](RESULTATS/figures/tauler_confianca_val.png)
+
+![Les 10 imatges de validació de fora de la mostra amb la puntuació més baixa (variant), amb la valoració proposada.](RESULTATS/figures/tauler_val_puntuacio_baixa.png)
+
+De les 10, **8 són correctes**: taulers plens on les peces tapen moltes caselles i fan baixar la correlació (0,400–0,455). Una és parcial (B10, 0,468, un tauler amb el paper doblegat) i una és incorrecta (B01, G076_IMG077, 0,128: el quadrilàter surt a la taula). Per tant, la puntuació baixa sobretot per la densitat de peces, i un llindar alt marcaria com a fallades molts taulers correctes. Hem fixat el llindar a **0,30**, entre la fallada grossa (0,128) i els taulers plens correctes (≥ 0,400). Amb aquest llindar marquem 1 de les 302 imatges de validació. Com que les fallades per desplaçament tenen puntuacions de 0,47 o més, el llindar **només avisa de les fallades grosses** (secció 6.2).
+
+## 5.5 Localització del tauler: avaluació final a test
+
+Només després de triar la variant i el llindar hem triat 20 imatges de test amb el **mateix criteri estratificat** que a validació (repartiment proporcional entre els tres grups, estrats per nombre de peces i llavor 42; `RESULTATS/particions/mostra_tauler_test.csv`): 7 de G087, 7 de G091 i 6 de G099, amb 6 imatges de densitat baixa, 7 de mitjana i 7 d'alta segons els terços de test. Hi hem aplicat **només la variant** i hem fet la mateixa valoració visual (§7). Després de veure-la no hem canviat res.
+
+| Configuració triada (20 imatges de test) | Correcte | Parcial | Incorrecte |
+|---|---|---|---|
+| Variant | **18** | 1 | 1 |
+
+![Variant a les 20 imatges de test: quadrilàter sobre l'original, amb la valoració proposada i la puntuació de confiança.](RESULTATS/figures/tauler_valoracio_test_quadrilaters.png)
+
+![Variant a test: vistes rectificades esteses amb la quadrícula 8 × 8.](RESULTATS/figures/tauler_valoracio_test_rectificades.png)
+
+A test, la variant localitza correctament 18 de 20 taulers, gairebé com a validació (19 de 20). Les dues fallades són dues de les sis imatges de la mostra amb 32 peces, totes dues de G099: **T19** està desplaçat una fila (entra el marc de dalt i la fila de peces blanques del fons queda fora) i **T20**, dues files cap a la taula (les dues files de peces negres queden fora). Les altres quatre imatges amb 32 peces (T06, T07, T13 i T14) són correctes. Cap de les dues queda marcada pel llindar (0,496 i 0,592). La valoració de test també és una proposta pendent de confirmar.
+
+El localitzador s'ha aplicat a les 302 imatges de validació i les 304 de test, i el resultat és a `RESULTATS/tauler/cantonades_val_test.csv` (§8). Troba un quadrilàter a les 606 imatges; la confiança mediana és de 0,638 a validació i de 0,609 a test, i el llindar en marca 1 de validació (B01) i 4 de test. Mirant-les per sobre, sense canviar res, les 4 de test també són fallades reals: un quadrilàter petit sobre una part del tauler (G087_IMG076, 0,102) i tres quadrícules no alineades (0,27–0,29). Les cantonades del CSV coincideixen exactament amb les de les mostres, i la homografia desada porta les cantonades al quadrat de 512 px amb un error màxim de 7·10⁻⁵ px.
+
+[Pendent · Fases 4–5: detector i sistema complet.]
 
 # 6. Anàlisi d'errors
 
@@ -804,7 +928,27 @@ Cap de les modificacions de la secció 5.2 ataca directament aquestes causes, co
 
 > **Per entendre-ho · la confiança d'una predicció.** La softmax dona una probabilitat per a cada classe, i la de la classe predita és la **confiança** del model en la seva resposta. Un model ben calibrat té poca confiança quan s'equivoca. No és una garantia (hi ha errors amb probabilitat 0,9 o més, sobretot quan una altra peça domina el retall), però permet ordenar les prediccions de més a menys fiables.
 
-[Pendent · Fases 3–5.]
+## 6.2 Localització del tauler
+
+Hem mirat totes les fallades de la variant que hem trobat a la valoració visual (validació i test) i les imatges de puntuació baixa (`NOTEBOOKS/03_localitzacio_tauler.ipynb` §6–7):
+
+| Imatge | Peces | Confiança | Valoració | Causa |
+|---|---|---|---|---|
+| V14 · G078_IMG000 | 32 | 0,472 | incorrecte | posició inicial: les files de peces tapen les vores i cap hipòtesi 1D conté la quadrícula |
+| T19 · G099_IMG001 | 32 | 0,496 | parcial | desplaçat una fila: entra el marc de dalt i la fila de peces blanques del fons queda fora |
+| T20 · G099_IMG011 | 32 | 0,592 | incorrecte | desplaçat dues files cap a la taula: les dues files de peces negres queden fora |
+| B01 · G076_IMG077 | — | 0,128 | incorrecte | el quadrilàter surt del tauler cap a la taula |
+| B10 · G078_IMG027 | — | 0,468 | parcial | paper doblegat: el tauler no és pla i una homografia no el pot rectificar |
+
+En veiem tres causes:
+
+1. **Taulers plens.** Les tres fallades de les dues mostres (V14, T19 i T20) són imatges amb 32 peces, tot i que la variant encerta les altres 5 imatges amb 32 peces de les mostres (V20, T06, T07, T13 i T14). A la posició inicial, les files 1, 2, 7 i 8 estan plenes: les peces tapen les vores de les files de fora i, com que són a la mateixa alçada, formen alineacions que Hough pren per línies. Si cap de les 5 sèries 1D de cada família conté la vora real, la verificació no ho pot arreglar: **només tria entre els candidats que rep**. A més, les files cobertes de peces no alternen fosc i clar, de manera que un quadrilàter que deixa fora una fila de peces s'assembla gairebé igual al damer que el correcte (T19).
+2. **El tauler no és pla.** El tauler és de paper i a B10 està doblegat. Una homografia només és exacta per a un pla; amb el paper corbat, la quadrícula no pot coincidir a tot arreu, faci el que faci el mètode.
+3. **Fallades grosses.** A B01 la millor combinació de línies inclou vores de la taula. És el tipus d'error que la confiança sí que detecta (0,128).
+
+**La confiança té un límit clar.** Les peces fan baixar la semblança amb el damer encara que el quadrilàter sigui correcte (els taulers plens correctes tenen 0,40–0,46), i els errors per desplaçament en taulers plens no la fan baixar més (V14 0,472, T19 0,496, T20 0,592). Per això el llindar de 0,30 només marca les fallades grosses. Una millora seria **comparar només les caselles buides**, que sí que han d'alternar; ho podrem fer a l'etapa 5, quan sabrem on són les peces. A l'etapa 5 també tindrem un senyal independent: si moltes deteccions de peces cauen fora del tauler, o una fila sencera queda buida en una posició que no ho permet, el quadrilàter probablement està desplaçat.
+
+[Pendent · Fases 4–5.]
 
 # 7. Conclusions i limitacions
 
@@ -820,7 +964,10 @@ Limitacions que ja hem identificat:
 - El classificador falla sobretot en peces negres (dama negra a test: F1 0,935), on els detalls distintius són pocs píxels foscos (seccions 5.3 i 6.1).
 - La validació només té 3 sessions i test, 3 més: la macro-F1 de test (0,9751) és una estimació amb incertesa, i la sessió G087 sola ja té gairebé la meitat dels errors (secció 5.3).
 - Moltes caixes contenen part d'altres peces per la perspectiva; és la causa principal dels errors del classificador i també afectarà els retalls del detector (secció 5.1).
-- La localització del tauler només està explorada de manera preliminar: el primer intent falla en taulers plens, quan el marc substitueix la vora de la quadrícula o quan les línies de la taula i la moqueta encaixen en una sèrie regular (secció 4.2).
+- La localització del tauler s'ha valorat només visualment, amb 20 imatges de validació i 20 de test, i la valoració és una proposta pendent de confirmar per tots dos. Amb 20 imatges, 18 correctes a test és una estimació amb molta incertesa (secció 5.5).
+- La variant de la localització s'ha dissenyat mirant la mateixa mostra de validació amb què l'hem triada; per això el resultat de validació (19 de 20) és optimista i el que reportem és el de test (secció 5.4).
+- La localització falla sobretot en taulers plens (32 peces), on les peces tapen les vores i la verificació no pot recuperar una vora que cap hipòtesi conté; i la homografia suposa que el tauler de paper és pla, cosa que no sempre és certa (secció 6.2).
+- La confiança de la localització depèn del nombre de peces: el llindar de 0,30 només detecta fallades grosses i no marca els desplaçaments d'una o dues files en taulers plens (secció 6.2).
 
 [Pendent · Fase 6: conclusions finals.]
 
@@ -834,7 +981,9 @@ Limitacions que ja hem identificat:
 - **Classificador (configuració base)**: pesos a `RESULTATS/models/cnn_base_96px.pt` i `cnn_base_64px.pt`, configuració completa (arquitectura, preprocessament, normalització, entrenament i mètriques de validació) als `.json` del mateix nom, normalització a `normalitzacio_96px.json` i `normalitzacio_64px.json`, i historials per època a `RESULTATS/historials/`.
 - **Classificador, experiments de la fase 2B**: `CODI/classificacio/experiments.py` (configuracions, protocol i regla de decisió), `augmentacio.py` i `entrenament.py` (`entrenar_epoques_fixes`); historials a `RESULTATS/historials/experiments_2B/`, taula resum a `RESULTATS/historials/resum_experiments_2B.csv`, log a `RESULTATS/historials/experiments_2B/log.txt`, i models finals i probabilitats de validació de cada execució a `RESULTATS/models/experiments_2B/`. Per repetir-los: `python -m CODI.classificacio.experiments base_64 lrconst_64 aug_64 aug_esborrat_64 pesos_64 base_96 --llavors 42 43`.
 - **Classificador final**: `RESULTATS/models/classificador_final/` (`model.pt` = `base_64` amb la llavor 42, i `classificador.json` amb el preprocessament, les etiquetes i les mètriques), carregat amb `CODI/classificacio/classificador.py`.
-- **Localització del tauler (preliminar)**: `CODI/tauler/localitzacio.py` (Canny, Hough amb supressió de no-màxims, agrupació en dues famílies, criteri de regularitat i homografia) i mostra fixa de validació a `RESULTATS/particions/mostra_tauler_val.csv`, generada per `CODI/tauler/mostra.py` (estratificada per grup i densitat, llavor 42).
+- **Localització del tauler**: configuració inicial a `CODI/tauler/localitzacio.py` (Canny, Hough amb supressió de no-màxims, agrupació en dues famílies, criteri de regularitat i homografia); variant (configuració final) a `CODI/tauler/verificacio.py`; perfils i Fourier a `CODI/tauler/perfils.py`; color après amb train (70 imatges, 5 per grup, llavor 42) a `CODI/tauler/color.py`; figures de valoració a `CODI/tauler/valoracio.py`; i localitzador per a l'etapa 5 a `CODI/tauler/localitzador.py` (`localitzar_tauler`, llindar de confiança 0,30).
+- **Mostres de la valoració visual**: `RESULTATS/particions/mostra_tauler_val.csv` i `mostra_tauler_test.csv`, generades per `CODI/tauler/mostra.py` (estratificades per grup i densitat, llavor 42); valoració proposada a `RESULTATS/tauler/valoracio_visual_mostres.csv`, amb columnes per a la confirmació.
+- **Cantonades per a l'etapa 5**: `RESULTATS/tauler/cantonades_val_test.csv` (cantonades a l'original, homografia de l'original a la vista de 512 px, confiança i marca de fallada per a totes les imatges de validació i test). El notebook 03 el llegeix si existeix; amb `FORCAR_LOCALITZACIO = True` el torna a calcular.
 - **Llavor**: 42 (`CODI/config.py`), per a tots els processos aleatoris (inicialització de pesos, ordre dels lots, augmentacions, selecció d'exemples), amb els algorismes deterministes de PyTorch activats. A la fase 2B, cada configuració s'entrena també amb la llavor 43 per mesurar el soroll; l'augmentació fa servir un generador propi (llavor + 1000) perquè l'ordre dels lots sigui idèntic amb augmentació i sense.
 - **Entorn**: Python 3.12, PyTorch per a CPU; versions exactes a `requirements.txt`.
 
@@ -895,6 +1044,19 @@ Limitacions que ja hem identificat:
 - **Esborrat aleatori (*random erasing*)**: augmentació que tapa un rectangle petit del retall amb un color neutre.
 - **Pèrdua ponderada**: entropia creuada en què cada exemple es multiplica per un pes que depèn de la seva classe; aquí N / (12 · n_c), perquè totes les classes contribueixin igual.
 - **Confiança d'una predicció**: probabilitat que la softmax dona a la classe predita.
+- **Perfil de projecció**: corba que resumeix una imatge sumant, per a cada columna (o fila), un valor dels seus píxels; aquí, el mòdul del gradient horitzontal.
+- **Transformada de Fourier (FFT) i espectre**: descomposició d'un senyal en sinusoides; l'espectre (mòdul) diu quanta energia té cada freqüència. La FFT és l'algorisme ràpid per calcular-la.
+- **Harmònic**: freqüència múltiple de la fonamental (16, 24… cicles per a un patró de 8 cicles); apareix quan el patró té pics estrets en lloc de ser una sinusoide.
+- **Fase**: on comença un patró periòdic; dos perfils desplaçats tenen el mateix espectre però una fase diferent.
+- **Finestra de Hann**: multiplicació del senyal per una campana que el porta a zero als extrems abans de la FFT, per evitar energia falsa causada pel tall.
+- **Índex de periodicitat**: en el nostre treball, fracció de l'energia de l'espectre del perfil rectificat que cau a 8, 16 i 24 cicles (±1).
+- **Correlació de Pearson**: mesura entre −1 i 1 de si dos conjunts de valors pugen i baixen junts; no depèn de la mitjana ni de l'escala.
+- **Ajust de plantilla (*template matching*)**: comparar una imatge amb un patró ideal (aquí, un damer de ±1) per mesurar-ne la semblança.
+- **Hipòtesi 1D**: sèrie de 9 línies d'una família que encaixa amb el criteri de regularitat; la variant en guarda les 5 millors per família.
+- **Candidat desplaçat**: quadrilàter obtingut movent un altre una casella en una direcció a l'espai rectificat i tornant a la foto amb la homografia inversa.
+- **Configuració inicial i variant**: les dues configuracions comparades a l'etapa 3; només difereixen en com es tria el quadrilàter final.
+- **Puntuació de confiança del tauler**: semblança amb el damer del quadrilàter triat; si és inferior a 0,30 marquem la localització com a fallada probable.
+- **Valoració visual correcte / parcial / incorrecte**: classificació manual de cada localització amb els criteris de l'enunciat (tot el tauler, sense el marc, quadrícula alineada).
 
 # Annex B. Preguntes per preparar la revisió
 
@@ -972,15 +1134,15 @@ Preguntes que ens pot fer el professor i com les respondríem.
 
 **Per què les dues famílies de línies no són perpendiculars ni paral·leles?** Per la perspectiva. Les línies que al tauler són paral·leles convergeixen a la foto cap a un punt de fuga, i l'angle entre les dues direccions depèn del punt de vista: a la nostra exploració va de 54° a 81°.
 
-**Com distingiu la quadrícula del marc?** Amb el criteri de regularitat: busquem 9 línies que encaixin amb un espaiat regular vist en perspectiva. Les línies del marc són a una fracció de casella i no segueixen aquest espaiat. Funciona quan les vores de la quadrícula són visibles; falla quan les peces les tapen, perquè llavors una línia del marc ocupa el lloc de la vora.
+**Com distingiu la quadrícula del marc?** Amb el criteri de regularitat: busquem 9 línies que encaixin amb un espaiat regular vist en perspectiva. Les línies del marc són a una fracció de casella i no segueixen aquest espaiat. Funciona quan les vores de la quadrícula són visibles; falla quan les peces les tapen, perquè llavors una línia del marc ocupa el lloc de la vora. *(A la fase 3 ho hem resolt amb la variant: entre els candidats desplaçats una casella, el que conté el marc s'assembla menys a un damer; vegeu les preguntes de la fase 3.)*
 
 **Quantes cantonades calen per a la homografia i per què?** Quatre. La homografia té 8 paràmetres i cada correspondència de punts dona 2 equacions. Si les cantonades estan mal triades, la quadrícula 8 × 8 superposada no coincideix amb les caselles, i és així com ho validem visualment.
 
 **Per què les peces surten deformades a la vista rectificada?** Perquè la homografia només és correcta per als punts del pla del tauler. Les peces sobresurten del pla i apareixen estirades en la direcció contrària a la càmera. Per això a l'etapa 5 assignarem cada peça a una casella amb el punt de suport de la base i no amb el centre de la caixa.
 
-**La moqueta de quadres us confon?** En part. En color no gaire (la retroprojecció la descarta gairebé tota), però les seves vores són rectes en direccions semblants a les del tauler i, en algun cas, el criteri de regularitat les agafa com a vores de la quadrícula. També farà que el perfil de projecció i Fourier de la imatge sencera tinguin periodicitats que no són del tauler.
+**La moqueta de quadres us confon?** En part. Amb l'histograma de la mateixa imatge, la retroprojecció la descartava gairebé tota; amb l'histograma après amb train (fase 3), en canvi, accepta les rajoles clares, que són d'un gris poc saturat com el blanc del paper. A més, les seves vores són rectes en direccions semblants a les del tauler i, en algun cas, el criteri de regularitat les agafa com a vores de la quadrícula. A la foto original aporta energia a freqüències baixes de l'espectre. Amb la variant, cap quadrilàter triat de les mostres salta a la moqueta (amb la inicial, V17 sí).
 
-**Com avaluareu la localització si no hi ha cantonades anotades?** Visualment, com demana l'enunciat: per a les 20 imatges de validació fixades i 20 de test, mirarem si el quadrilàter inclou tot el tauler, si exclou el marc i si la quadrícula s'alinea, i classificarem cada cas com a correcte, parcial o incorrecte. Ho reportarem com a valoració manual, no com a exactitud geomètrica.
+**Com avaluareu la localització si no hi ha cantonades anotades?** Visualment, com demana l'enunciat: per a les 20 imatges de validació fixades i 20 de test, mirem si el quadrilàter inclou tot el tauler, si exclou el marc i si la quadrícula s'alinea, i classifiquem cada cas com a correcte, parcial o incorrecte. Ho reportem com a valoració manual, no com a exactitud geomètrica (resultats a les seccions 5.4 i 5.5).
 
 **L'entrenament és reproduïble?** Sí: llavor 42 per a Python, NumPy i PyTorch, generador fix per a l'ordre dels lots, algorismes deterministes de PyTorch, partició fixa al manifest i retalls regenerables des del notebook. El checkpoint i la configuració completa estan desats.
 
@@ -1011,3 +1173,41 @@ Preguntes que ens pot fer el professor i com les respondríem.
 **Com fareu servir el classificador a l'etapa 5?** Amb `ClassificadorPeces.carregar()` i `classificar_caixes(imatge, caixes)`: llegeix el preprocessament del JSON desat amb el model, retalla cada caixa del detector de la foto original exactament com a train (marge del 10 %, gris fins a quadrat, 64 px, normalització de train) i retorna la classe i la seva confiança. Hem comprovat que dona les mateixes probabilitats que els retalls de la memòria cau.
 
 **Com sabeu que el codi nou no ha canviat la fase 2A?** El codi de la 2B s'ha afegit sense tocar les funcions de la 2A, i ho hem comprovat entrenant una època amb el bucle de la 2A: les sis mètriques coincideixen exactament amb les de l'historial desat. El notebook 02 sencer es torna a executar sense errors.
+
+### Preguntes sobre la fase 3 (localització del tauler)
+
+**Quina és la configuració inicial i quina la variant?** La inicial és la cadena de la revisió intermèdia sense cap canvi: Canny i Hough a 640 px, dues famílies de línies amb k-means, la millor sèrie de 9 línies regulars de cada família i la homografia. La variant canvia només la tria final: guarda les 5 millors sèries de cada família, hi afegeix els quadrilàters desplaçats una casella i tria el que s'assembla més a un damer a la vista rectificada.
+
+**Per què heu canviat la tria i no els paràmetres de Hough o de Canny?** Perquè a l'exploració l'error típic era triar una sèrie desplaçada una línia: entrava el marc o es perdia la vora. Les línies bones hi eren, però el criteri 1D no podia distingir-les de les del marc. Canviar σ o els vots no ataca això. A més, canviant una sola idea la comparació és controlada.
+
+**Per què el valor absolut de la correlació?** Perquè no sabem si la casella de la cantonada que hem triat com a primera és fosca o clara: depèn de com estigui girat el tauler a la foto. Un damer en contrafase (correlació −1) és igual de bo que un en fase (+1).
+
+**Per què píxel a píxel i no la mediana de cada casella, com pensàveu al principi?** Perquè la mediana resumeix cada casella en un valor i no veu desajustos de fins a mitja casella ni una franja del marc dins la casella. Amb medianes es triaria un candidat diferent a 19 de 20 imatges de la mostra, i a V01 i V02 es triaria un quadrilàter que inclou el marc. La correlació compara cada píxel amb el lloc exacte on hi hauria d'haver el canvi de casella.
+
+**Per què no feu servir el color, si la proposta inicial l'incloïa?** L'hem après amb 70 imatges de train, com calia, però el marc és del mateix paper que la quadrícula: amb els quadrilàters de la variant, el 82 % (mediana) dels píxels de l'anell del marc tenen color de tauler. Una restricció de color no hauria eliminat l'error principal, i a més accepta les rajoles clares de la moqueta. Afegir-la hauria estat canviar dues coses a la vegada sense benefici.
+
+**Per què vau haver de treure les peces per aprendre el color del tauler?** Perquè les peces blanques són de fusta clara, del mateix color que la taula. Amb les peces a la regió de referència, la màscara acceptava del 76 al 96 % de la imatge, taula inclosa; sense, entre el 48 i el 56 %.
+
+**Què mostren els perfils de projecció i la transformada de Fourier?** Que abans de rectificar el perfil no és periòdic (la perspectiva canvia l'espaiat i hi ha marc, taula i moqueta) i que després té un pic cada 64 px, amb pics a l'espectre a 8 cicles per amplada i als harmònics. Les peces hi afegeixen vores, però no destrueixen la periodicitat.
+
+**La periodicitat demostra que heu trobat el tauler?** No. La moqueta també és un damer, i un tauler correcte amb moltes peces pot ser poc periòdic (V06, 0,275). A més, el mòdul de Fourier no depèn de la fase: un quadrilàter desplaçat una casella té la mateixa periodicitat. A la mostra, el quadrilàter triat només és el més periòdic dels seus 9 veïns a 5 de 20 imatges.
+
+**Llavors, per què la semblança amb el damer sí que funciona?** Perquè té fase: el patró ideal diu on ha d'haver-hi casella fosca i on clara. Un quadrilàter desplaçat mitja casella dona correlació gairebé 0 i un de desplaçat una casella sencera hi fa entrar el marc o la taula, que no alternen. A la mostra, el triat supera el millor dels seus veïns en 0,029 com a mínim.
+
+**Com heu valorat la localització?** Visualment, amb el quadrilàter sobre la foto original i la quadrícula 8 × 8 sobre la vista rectificada, mostrant també una casella de context al voltant per veure si el marc queda fora. Correcte vol dir les 64 caselles, sense marc i amb un desajust inferior a un quart de casella; parcial, un error d'una fila o columna com a màxim, o un desajust més gran; incorrecte, la resta. La classificació és una proposta que hem de confirmar tots dos.
+
+**Quins resultats heu obtingut?** A les 20 imatges de validació, la inicial dona 4 correctes, 7 parcials i 9 incorrectes, i la variant, 19 correctes i 1 incorrecte. A les 20 de test, només amb la variant: 18 correctes, 1 parcial i 1 incorrecte.
+
+**El resultat de validació no és optimista?** Sí. Hem dissenyat la variant mirant aquestes 20 imatges: hi hem descartat la mediana i el color. Per això el resultat que reportem és el de test (18 de 20), que hem mirat una sola vegada, amb tot decidit, i després del qual no hem canviat res.
+
+**Per què falla V14?** És la posició inicial amb 32 peces: les dues files de peces de cada costat tapen les vores de les files de fora, i cap de les 5 sèries 1D de cada família conté la quadrícula. La verificació només pot triar entre els candidats que rep.
+
+**Què vol dir la puntuació de confiança i per què 0,30?** És la semblança amb el damer del quadrilàter triat. L'hem fixat mirant validació: les imatges de puntuació més baixa fora de la mostra eren sobretot taulers correctes amb moltes peces, i l'únic error gros (G076_IMG077, 0,128) era molt per sota. A 0,30 marquem 1 imatges de validació i 4 de test.
+
+**La confiança detecta totes les fallades?** No. Les peces fan baixar la semblança encara que el quadrilàter sigui correcte, i un quadrilàter desplaçat una fila en un tauler buit pot tenir una semblança alta. Els errors de V14 (0,472), T19 (0,496) i T20 (0,592) no queden marcats. La marca només avisa de les fallades grosses; a l'etapa 5 hi afegirem un senyal independent, com les deteccions que cauen fora del tauler.
+
+**Com fareu servir el localitzador a l'etapa 5?** Llegint `RESULTATS/tauler/cantonades_val_test.csv`, que té per a cada imatge de validació i test les 4 cantonades a l'original, la homografia de l'original a la vista de 512 px i la confiança. Amb la homografia portarem el punt de suport de cada detecció a la vista rectificada i la dividirem per 64 per saber-ne la fila i la columna.
+
+**Les cantonades són a 640 px o a l'original?** A l'original. Les trobem a 640 px, les portem a l'original amb la `Transformacio` i calculem la homografia allà. Hem comprovat que la homografia porta les cantonades exactament a les del quadrat de 512 × 512.
+
+**Quant triga?** La inicial, 1,06 s per imatge, i la variant, uns 2 s (225 rectificacions petites de 128 × 128 px). Per a les 606 imatges de validació i test, això són uns 20 minuts a CPU, i per això l'etapa 5 llegirà les cantonades desades en lloc de tornar a localitzar.

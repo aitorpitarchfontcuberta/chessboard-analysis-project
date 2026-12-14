@@ -18,6 +18,7 @@ import pandas as pd
 from CODI import config
 
 RUTA_MOSTRA_VAL = config.PARTICIONS / "mostra_tauler_val.csv"
+RUTA_MOSTRA_TEST = config.PARTICIONS / "mostra_tauler_test.csv"   # mateix criteri; només per a l'avaluació final
 
 
 def repartiment_proporcional(mides: pd.Series, n: int) -> pd.Series:
@@ -36,10 +37,13 @@ def categoria_densitat(n_peces: pd.Series, llindars) -> pd.Series:
                   labels=["baixa", "mitjana", "alta"]).astype(str)
 
 
-def triar_mostra(peces_per_imatge: pd.DataFrame, n: int = 20, llavor: int = config.LLAVOR) -> pd.DataFrame:
+def triar_mostra(peces_per_imatge: pd.DataFrame, n: int = 20, llavor: int = config.LLAVOR,
+                 prefix: str = "V") -> pd.DataFrame:
     """Tria la mostra estratificada per grup i per densitat.
 
     `peces_per_imatge` té una fila per imatge de la partició amb les columnes fitxer, nom_original, grup i n_peces.
+    Els terços de densitat es calculen amb les imatges que es passen (les de la mateixa partició). `prefix` és la
+    lletra dels identificadors: V01… per a validació i T01… per a test.
     """
     rng = np.random.default_rng(llavor)
     df = peces_per_imatge.sort_values(["grup", "n_peces", "fitxer"]).reset_index(drop=True)
@@ -55,7 +59,7 @@ def triar_mostra(peces_per_imatge: pd.DataFrame, n: int = 20, llavor: int = conf
             files.append(fila)
     mostra = pd.DataFrame(files)
     mostra["densitat"] = categoria_densitat(mostra["n_peces"], llindars)
-    mostra.insert(0, "id_mostra", [f"V{k:02d}" for k in range(1, len(mostra) + 1)])
+    mostra.insert(0, "id_mostra", [f"{prefix}{k:02d}" for k in range(1, len(mostra) + 1)])
     return mostra
 
 

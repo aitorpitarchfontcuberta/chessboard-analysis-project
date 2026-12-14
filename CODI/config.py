@@ -31,3 +31,8 @@ EXPERIMENTS_HISTORIALS = HISTORIALS / "experiments_2B"  # historial per època d
 RESUM_EXPERIMENTS = HISTORIALS / "resum_experiments_2B.csv"  # una fila per execució (configuració × llavor)
 LLAVORS_EXPERIMENTS = (LLAVOR, LLAVOR + 1, LLAVOR + 2)   # 42, 43, 44
 CLASSIFICADOR_FINAL = MODELS / "classificador_final"    # model final + etiquetes + preprocessament (etapa 5)
+
+# Fase 3: localització del tauler (CODI/tauler/)
+TAULER = RESULTATS / "tauler"                                   # sortides de l'etapa 3 (CSV petits, es pugen a git)
+VALORACIO_TAULER = TAULER / "valoracio_visual_mostres.csv"      # valoració visual correcte / parcial / incorrecte
+CANTONADES_VAL_TEST = TAULER / "cantonades_val_test.csv"        # cantonades + homografia de totes les val i test

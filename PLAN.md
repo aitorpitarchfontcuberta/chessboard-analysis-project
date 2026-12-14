@@ -13,7 +13,7 @@ cumpliendo **todos** sus criterios de aceptación, actualizando el informe y mar
 | 2A | Etapa 2: recortes + primera CNN + curvas | Hecha |
 | 2B | Etapa 2: modificación justificada, evaluación en test, errores | Hecha |
 | R | Preparar la revisión intermedia | Hecha |
-| 3 | Etapa 3: localización y rectificación del tablero | Exploración preliminar hecha (Fase R); fase completa pendiente |
+| 3 | Etapa 3: localización y rectificación del tablero | Hecha (valoración visual pendiente de confirmar por Aitor y Miquel) |
 | 4 | Etapa 4: detector de piezas (Colab) | Pendiente |
 | 5 | Etapa 5: integración y matriz 8×8 | Pendiente |
 | 6 | Informe final y preparación del oral | Pendiente |
@@ -148,14 +148,28 @@ Notebook `03_localitzacio_tauler.ipynb` · código `CODI/tauler/`. Empezar tras 
 - [x] Fijar **antes** de ajustar nada una muestra de 20 imágenes de validación (3 grupos, densidades distintas) y guardarla.
       (`RESULTATS/particions/mostra_tauler_val.csv`, hecho en la Fase R; no se cambia.)
 - Exploración preliminar ya hecha en la Fase R (histogramas, Canny, Hough, primer cuadrilátero y homografía): partir de
-  `CODI/tauler/localitzacio.py` como configuración inicial y revisar sus parámetros con validación.
-- [ ] Histogramas de color/intensidad para seleccionar regiones.
-- [ ] Bordes + Hough, agrupación de líneas considerando la perspectiva, selección del cuadrilátero sin el marco.
-- [ ] Homografía con 4 esquinas → vista 512×512 con cuadrícula 8×8 superpuesta.
-- [ ] Perfiles de proyección y Fourier antes y después de rectificar.
-- [ ] Configuración inicial vs una variante (color, filtrado o criterio de regularidad).
-- [ ] Valoración visual correcto/parcial/incorrecto en 20 val + 20 test.
-- [ ] Informe: 4.2, 5, 6.
+  `CODI/tauler/localitzacio.py` como configuración inicial. (Decisión: se usa **sin tocar** ningún parámetro; ver abajo.)
+- [x] Histogramas de color/intensidad para seleccionar regiones (histograma H-S aprendido en 70 imágenes de train).
+- [x] Bordes + Hough, agrupación de líneas considerando la perspectiva, selección del cuadrilátero sin el marco.
+- [x] Homografía con 4 esquinas → vista 512×512 con cuadrícula 8×8 superpuesta.
+- [x] Perfiles de proyección y Fourier antes y después de rectificar.
+- [x] Configuración inicial vs una variante (criterio de regularidad 2D: semejanza con un damero).
+- [x] Valoración visual correcto/parcial/incorrecto en 20 val + 20 test (propuesta, pendiente de confirmar).
+- [x] Localizador para la etapa 5 (`CODI/tauler/localitzador.py`) y esquinas de todas las val + test en
+      `RESULTATS/tauler/cantonades_val_test.csv`.
+- [x] Informe: 4.2, 5, 6.
+
+*Hecho (2026-12-13)*: configuración inicial = `localitzacio.localitzar` sin cambios (1,06 s/imagen). Variante (una sola
+idea, la selección final; `CODI/tauler/verificacio.py`): top-5 hipótesis 1D por familia × 9 desplazamientos de una casilla
+(hasta 225 candidatos), puntuación = |Pearson| píxel a píxel entre la vista rectificada 128 px y un damero ±1; ≈ 2 s/imagen.
+Descartadas con la muestra val: mediana por casilla (tolera desajustes de media casilla y deja entrar el marco) y
+restricción de color (el anillo del marco tiene un 82 % de píxeles con color de tablero). Fourier: el índice de
+periodicidad no distingue candidatos desplazados (fase); el elegido solo es el más periódico de sus 9 vecinos en 5/20.
+Valoración visual (propuesta de Claude, columnas `valoracio_confirmada` vacías en
+`RESULTATS/tauler/valoracio_visual_mostres.csv`): val inicial 4 correctos / 7 parciales / 9 incorrectos; val variante
+19 / 0 / 1 (V14, 32 piezas); **test variante 18 / 1 / 1** (T19 desplazado una fila, T20 dos filas). Elegida la variante.
+Umbral de confianza 0,30 (fijado solo con datos de val: cola baja B01–B10): marca 1 val y 4 test; no detecta V14/T19/T20.
+Dudas abiertas: confirmar la valoración visual; señal adicional de fallo en la etapa 5 (detecciones fuera del tablero).
 
 ## Fase 4 — Etapa 4: detección de piezas
 
