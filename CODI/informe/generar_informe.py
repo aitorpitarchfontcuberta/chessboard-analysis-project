@@ -7,7 +7,9 @@ des d'aquí. No editeu el .docx a mà: els canvis es perdrien en la següent gen
     .venv\\Scripts\\python -m CODI.informe.generar_informe
 
 Markdown admès (subconjunt deliberadament petit):
-    Bloc inicial de metadades entre línies '---' (titol, subtitol, autors, assignatura, centre, curs)
+    Bloc inicial de metadades entre línies '---' (titol, subtitol, autors, assignatura, centre, curs,
+    versio: text de la portada, per defecte «Versió de treball»; format: compacte → capçalera breu, sense
+    portada ni índex, per a documents curts com la guia de l'oral)
     # / ## / ### / ####          títols de nivell 1-4
     paràgrafs                    línies consecutives s'uneixen en un sol paràgraf
     - element / 1. element       llistes (un nivell; amb dos espais davant, segon nivell)
@@ -144,7 +146,20 @@ def preparar_estils(doc):
         sec.left_margin = sec.right_margin = Cm(2.5)
 
 
+def capcalera_compacta(doc, meta):
+    """Títol i autors en una capçalera breu, sense portada ni índex (documents de poques pàgines)."""
+    p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    r = p.add_run(meta.get("titol", "")); r.bold = True; r.font.size = Pt(18); r.font.color.rgb = COLOR_TITOL
+    linia = " · ".join(meta[c] for c in ["subtitol", "assignatura", "autors"] if meta.get(c))
+    if linia:
+        p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        r = p.add_run(linia); r.font.size = Pt(10); r.italic = True
+
+
 def portada(doc, meta):
+    if meta.get("format") == "compacte":
+        capcalera_compacta(doc, meta)
+        return
     for _ in range(6):
         doc.add_paragraph()
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -161,7 +176,7 @@ def portada(doc, meta):
             p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             r = p.add_run(meta[clau]); r.font.size = Pt(12); r.bold = clau == "autors"
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = p.add_run(f"Versió de treball · generada el {date.today().strftime('%d/%m/%Y')}")
+    r = p.add_run(f"{meta.get('versio', 'Versió de treball')} · generada el {date.today().strftime('%d/%m/%Y')}")
     r.font.size = Pt(9); r.font.color.rgb = RGBColor(0x66, 0x66, 0x66)
     p.add_run().add_break(WD_BREAK.PAGE)
 

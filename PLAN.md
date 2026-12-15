@@ -13,10 +13,10 @@ cumpliendo **todos** sus criterios de aceptación, actualizando el informe y mar
 | 2A | Etapa 2: recortes + primera CNN + curvas | Hecha |
 | 2B | Etapa 2: modificación justificada, evaluación en test, errores | Hecha |
 | R | Preparar la revisión intermedia | Hecha |
-| 3 | Etapa 3: localización y rectificación del tablero | Hecha (valoración visual pendiente de confirmar por Aitor y Miquel) |
-| 4 | Etapa 4: detector de piezas (Colab) | Hecha (recuento visual de capturadas pendiente de confirmar por Aitor y Miquel) |
-| 5 | Etapa 5: integración y matriz 8×8 | Hecha (reconstrucción 8×8 valorada solo visualmente; valoración visual de la etapa 3 pendiente de confirmar) |
-| 6 | Informe final y preparación del oral | Pendiente |
+| 3 | Etapa 3: localización y rectificación del tablero | Hecha (valoración visual confirmada) |
+| 4 | Etapa 4: detector de piezas (Colab) | Hecha (recuento visual de capturadas confirmado) |
+| 5 | Etapa 5: integración y matriz 8×8 | Hecha (reconstrucción 8×8 valorada solo visualmente) |
+| 6 | Informe final y preparación del oral | Hecha (contribuciones con marcadores «Alumne 1/2» por sustituir) |
 
 ## Reglas comunes a todas las fases
 
@@ -154,7 +154,7 @@ Notebook `03_localitzacio_tauler.ipynb` · código `CODI/tauler/`. Empezar tras 
 - [x] Homografía con 4 esquinas → vista 512×512 con cuadrícula 8×8 superpuesta.
 - [x] Perfiles de proyección y Fourier antes y después de rectificar.
 - [x] Configuración inicial vs una variante (criterio de regularidad 2D: semejanza con un damero).
-- [x] Valoración visual correcto/parcial/incorrecto en 20 val + 20 test (propuesta, pendiente de confirmar).
+- [x] Valoración visual correcto/parcial/incorrecto en 20 val + 20 test (propuesta por Claude y confirmada por Aitor y Miquel: las 70 coinciden).
 - [x] Localizador para la etapa 5 (`CODI/tauler/localitzador.py`) y esquinas de todas las val + test en
       `RESULTATS/tauler/cantonades_val_test.csv`.
 - [x] Informe: 4.2, 5, 6.
@@ -165,11 +165,12 @@ idea, la selección final; `CODI/tauler/verificacio.py`): top-5 hipótesis 1D po
 Descartadas con la muestra val: mediana por casilla (tolera desajustes de media casilla y deja entrar el marco) y
 restricción de color (el anillo del marco tiene un 82 % de píxeles con color de tablero). Fourier: el índice de
 periodicidad no distingue candidatos desplazados (fase); el elegido solo es el más periódico de sus 9 vecinos en 5/20.
-Valoración visual (propuesta de Claude, columnas `valoracio_confirmada` vacías en
+Valoración visual (propuesta de Claude, confirmada por Aitor y Miquel en la columna `valoracio_confirmada` de
 `RESULTATS/tauler/valoracio_visual_mostres.csv`): val inicial 4 correctos / 7 parciales / 9 incorrectos; val variante
 19 / 0 / 1 (V14, 32 piezas); **test variante 18 / 1 / 1** (T19 desplazado una fila, T20 dos filas). Elegida la variante.
 Umbral de confianza 0,30 (fijado solo con datos de val: cola baja B01–B10): marca 1 val y 4 test; no detecta V14/T19/T20.
-Dudas abiertas: confirmar la valoración visual; señal adicional de fallo en la etapa 5 (detecciones fuera del tablero).
+Dudas abiertas (cerradas en las fases 5 y 6): valoración visual confirmada; señal adicional de fallo en la etapa 5
+(avisos de peces fuera de la cuadrícula o movidas por conflictos, que salen en V14, T19 y T20).
 
 ## Fase 4 — Etapa 4: detección de piezas
 
@@ -199,7 +200,7 @@ Notebooks: `04_deteccio_colab.ipynb` (entrenamiento, se ejecuta en **Google Cola
       Val P 0,9995 / R 0,9997 / F1 0,9996; test P 0,9993 / R 0,9999 / F1 0,9996.
 - [x] Omisiones (3 peones ocluidos), duplicados (1), cajas mal localizadas (6) y piezas capturadas: el detector las
       ignora (1 FP fuera del tablero en val+test; 0 de 228 capturadas visibles detectadas en las muestras —
-      recuento **pendiente de confirmar**: `RESULTATS/deteccio/capturades_visibles_mostres.csv`).
+      recuento **confirmado** (228 visibles, 0 detectadas): `RESULTATS/deteccio/capturades_visibles_mostres.csv`).
 - [x] Detecciones de val y test para la etapa 5: `RESULTATS/deteccio/deteccions_val_test.csv`.
 - [x] Informe: 3.2, 4.3, 5.6, 5.7, 6.3, limitaciones, reproducibilidad, anexos A y B; docx regenerado.
 - Para la Fase 5: decidir con validación si se aplica el filtro espacial (riesgo: eliminar piezas en juego cuando el
@@ -223,7 +224,7 @@ Notebook `05_integracio.ipynb` · código `CODI/integracio/`.
   húngaro ignora la confianza del detector y un FP puede desplazar una pieza real.*
 - [x] Matriz 8×8 (filas 0–7 de arriba abajo, columnas 0–7 de izquierda a derecha) con ejemplos visuales.
   *Hecho: matrices idénticas a la de referencia 88,1 % val / 73,7 % test; muestra fija: 17/20 val y 11/20 test
-  probablemente correctas. `analitzar_tauler(ruta)` ≈ 1 s/imagen en CPU.*
+  probablemente correctas. `analitzar_tauler(ruta)` ≈ 1,2 s/imagen en CPU.*
 - [x] Sistema completo: P, R, F1 con IoU ≥ 0,5 y tipo + color correctos; propagación de errores entre etapas.
   *Hecho: val P 0,9896 / R 0,9898 / F1 0,9897; test P 0,9835 / R 0,9820 / F1 0,9828. Test FN: 115 clasificación,
   14 filtrado, 1 detección.*
@@ -232,6 +233,21 @@ Notebook `05_integracio.ipynb` · código `CODI/integracio/`.
 
 ## Fase 6 — Informe final y oral
 
-- [ ] Completar las 8 secciones del informe final, resumir los requadres didácticos, revisar coherencia de cifras.
-- [ ] Contribuciones de cada miembro, citas de datos, código y modelos.
-- [ ] Batería de preguntas del annex B revisada para el oral individual.
+- [x] Completar las 8 secciones del informe final, resumir los requadres didácticos, revisar coherencia de cifras.
+  *Hecho: §1 con esquema del sistema; tabla de comparaciones obligatorias (§5.10); oclusiones (§6.5) y propagación de
+  errores (§6.6); §7 reescrita (qué funciona, qué no, mejoras apoyadas por los resultados, limitaciones en tres grupos);
+  §8 con versiones, semillas, manifest, SHA-256 de los pesos y reproducción por etapa (Colab sin Drive). Los 42
+  requadres «Per entendre-ho» pasan al annex C; el estado y la guía de la revisión intermedia, al annex D.
+  Coherencia: comprobación automática de las 2.971 cifras del informe contra las salidas de los notebooks y los
+  ficheros de `RESULTATS/` y revisión manual de las no encontradas; corregidos los tiempos que cambian entre ejecuciones.
+  Valoraciones visuales (etapas 3 y 4) confirmadas en notebooks e informe.*
+- [x] Contribuciones de cada miembro, citas de datos, código y modelos.
+  *Hecho: §8.5 con marcadores «Alumne 1» / «Alumne 2» por etapa (los sustituirán Aitor y Miquel); §8.6 con dataset
+  (CC BY 4.0), Ultralytics YOLO11 (AGPL-3.0), COCO, PyTorch, OpenCV, NumPy, pandas, scikit-learn, SciPy, Matplotlib,
+  Pillow, python-docx, Jupyter, artículos de los métodos y Claude (Anthropic) como herramienta de apoyo.*
+- [x] Batería de preguntas del annex B revisada para el oral individual.
+  *Hecho: annex B ordenado por etapas (B.1 visión de conjunto … B.6 integración), 107 preguntas, con las nuevas sobre
+  resolución del detector, NMS, punto de apoyo, filtrado que empeora, húngaro y fuentes de error. Guía aparte de
+  2–3 páginas: `INFORME/guia_oral.md` / `.docx`.*
+- [x] Cierre: los 5 notebooks locales se ejecutan de principio a fin sin errores (sin reentrenar), exportados a HTML;
+  README.md actualizado; `scipy` fijado en `requirements.txt`.

@@ -10416,7 +10416,7 @@ pot estar desplaçada si el quadrilàter ho està. Per això la reconstrucció e
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p><strong>Estimació a la mostra fixa.</strong> A les 20 imatges de la mostra de validació de l'etapa 3 tenim la valoració visual del
-tauler (proposta pendent de confirmar). Una reconstrucció només pot ser del tot correcta si el tauler és correcte
+tauler (confirmada per Aitor i Miquel). Una reconstrucció només pot ser del tot correcta si el tauler és correcte
 <strong>i</strong> la matriu coincideix amb la de referència.</p>
 </div>
 </div>
@@ -10433,7 +10433,7 @@ tauler (proposta pendent de confirmar). Una reconstrucció només pot ser del to
 <span class="k">def</span><span class="w"> </span><span class="nf">reconstruccio_mostra</span><span class="p">(</span><span class="n">part</span><span class="p">,</span> <span class="n">cmp</span><span class="p">):</span>
     <span class="n">v</span> <span class="o">=</span> <span class="n">valoracio</span><span class="p">[(</span><span class="n">valoracio</span><span class="o">.</span><span class="n">mostra</span> <span class="o">==</span> <span class="n">part</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">valoracio</span><span class="o">.</span><span class="n">configuracio</span> <span class="o">==</span> <span class="s2">"variant"</span><span class="p">)]</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"id_mostra"</span><span class="p">)</span>
     <span class="n">m</span> <span class="o">=</span> <span class="n">mostra</span><span class="p">[</span><span class="n">part</span><span class="p">]</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"id_mostra"</span><span class="p">)</span>
-    <span class="n">t</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"tauler (valoració visual)"</span><span class="p">:</span> <span class="n">v</span><span class="o">.</span><span class="n">valoracio_proposta</span><span class="p">,</span>
+    <span class="n">t</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"tauler (valoració visual)"</span><span class="p">:</span> <span class="n">v</span><span class="o">.</span><span class="n">valoracio_confirmada</span><span class="p">,</span>
                       <span class="s2">"matriu idèntica a la referència"</span><span class="p">:</span> <span class="n">m</span><span class="o">.</span><span class="n">fitxer</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">cmp</span><span class="o">.</span><span class="n">set_index</span><span class="p">(</span><span class="s2">"fitxer"</span><span class="p">)</span><span class="o">.</span><span class="n">identica</span><span class="p">)})</span>
     <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">crosstab</span><span class="p">(</span><span class="n">t</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">t</span><span class="o">.</span><span class="n">iloc</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">margins</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">margins_name</span><span class="o">=</span><span class="s2">"total"</span><span class="p">)</span>
 <span class="n">display</span><span class="p">(</span><span class="n">reconstruccio_mostra</span><span class="p">(</span><span class="s2">"val"</span><span class="p">,</span> <span class="n">cmp_val</span><span class="p">))</span>
@@ -10526,7 +10526,7 @@ tauler (proposta pendent de confirmar). Una reconstrucció només pot ser del to
 <li>V14 té la matriu idèntica a la referència, però el tauler és incorrecte. És l'exemple de per què la referència no detecta els errors del tauler.</li>
 </ul>
 </li>
-<li>Aquesta estimació depèn de la valoració visual de l'etapa 3, que encara és una proposta pendent de confirmar.</li>
+<li>Aquesta estimació depèn de la valoració visual de l'etapa 3, que hem confirmat tots dos.</li>
 </ul>
 </div>
 </div>
@@ -11769,13 +11769,7 @@ com a fallada.</p>
   5   TN   TN    ·    ·    ·    ·    ·    ·  
   6    ·   AN   PN   AB    ·    ·    ·   TB  
   7    ·    ·    ·   PN   PB    ·    ·    ·  
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>  diferències amb la referència (fila, columna, referència, sistema): cap
+  diferències amb la referència (fila, columna, referència, sistema): cap
   avisos: cap 
 
 T06 · tauler ple (32 peces)
@@ -12052,7 +12046,7 @@ funció que farem servir a la prova oral.</p>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Temps total 5.9 s · {'tauler': 0.73, 'deteccio': 3.12, 'classificacio': 0.04} · igual que la cadena amb memòria cau: True · deteccions 24 (memòria cau 24) 
+<pre>Temps total 8.4 s · {'tauler': 0.84, 'deteccio': 5.07, 'classificacio': 0.05} · igual que la cadena amb memòria cau: True · deteccions 24 (memòria cau 24) 
 
 </pre>
 </div>
@@ -12082,7 +12076,7 @@ funció que farem servir a la prova oral.</p>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Temps total 2.4 s · {'tauler': 0.4, 'deteccio': 0.42, 'classificacio': 0.04} · igual que la cadena amb memòria cau: False · deteccions 30 (memòria cau 30) 
+<pre>Temps total 2.7 s · {'tauler': 0.43, 'deteccio': 0.45, 'classificacio': 0.04} · igual que la cadena amb memòria cau: False · deteccions 30 (memòria cau 30) 
 
 </pre>
 </div>
@@ -12296,26 +12290,26 @@ classe dubtosa pot canviar.</p>
 </tr>
 <tr>
 <th>segons</th>
-<td>1.0200</td>
-<td>0.940</td>
-<td>0.9600</td>
-<td>1.0100</td>
-<td>0.9600</td>
-<td>1.0900</td>
-<td>0.9600</td>
-<td>0.9700</td>
-<td>0.9100</td>
-<td>0.9800</td>
-<td>0.9200</td>
-<td>1.0400</td>
+<td>1.0600</td>
+<td>1.080</td>
 <td>1.0500</td>
+<td>1.1400</td>
+<td>1.1200</td>
+<td>1.1700</td>
+<td>1.0500</td>
+<td>1.0700</td>
+<td>0.9500</td>
+<td>1.0500</td>
+<td>1.1700</td>
+<td>1.3400</td>
+<td>1.3400</td>
+<td>1.3100</td>
 <td>1.0300</td>
-<td>0.8500</td>
-<td>0.9700</td>
-<td>0.9800</td>
-<td>1.1700</td>
-<td>0.8800</td>
-<td>1.1700</td>
+<td>1.1900</td>
+<td>1.2400</td>
+<td>1.6900</td>
+<td>1.1200</td>
+<td>1.4800</td>
 </tr>
 </tbody>
 </table>
@@ -12325,7 +12319,7 @@ classe dubtosa pot canviar.</p>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Imatges amb la mateixa matriu: 19 de 20 · temps mitjà per imatge 1.0 s
+<pre>Imatges amb la mateixa matriu: 19 de 20 · temps mitjà per imatge 1.2 s
 </pre>
 </div>
 </div>
@@ -12341,7 +12335,7 @@ classe dubtosa pot canviar.</p>
 <p><strong>Què observem.</strong></p>
 <ul>
 <li><code>analitzar_tauler</code> encadena les quatre etapes sense memòria cau i retorna la matriu i la figura.</li>
-<li>La primera crida tarda uns 6 s perquè carrega els models. Després, <strong>≈ 1 s per imatge</strong> en CPU: ≈ 0,4–0,7 s el tauler, ≈ 0,4 s el detector i &lt; 0,1 s la CNN. A més, dibuixar la figura tarda uns segons més.</li>
+<li>La primera crida tarda uns 8 s perquè carrega els models. Després, <strong>≈ 1,2 s per imatge</strong> en CPU (mitjana de les 20 imatges de validació): ≈ 0,4–0,8 s el tauler, ≈ 0,5 s el detector i &lt; 0,1 s la CNN. A més, dibuixar la figura tarda uns segons més.</li>
 <li>Les caixes no són idèntiques a les de la memòria cau (IoU mínima 0,963), perquè ara el detector no llegeix la imatge exportada en JPEG sinó la reducció feta en memòria. Tot i això, a les 20 imatges de la mostra de validació la matriu és la mateixa en <strong>19</strong>.</li>
 <li>A V19 canvia una sola casella: amb la memòria cau la CNN deia RB amb p = 0,51 (casella marcada com a dubtosa), i ara diu DB amb p = 0,98.</li>
 <li>A la imatge de test de la demostració (T05) passa el mateix amb una peça molt dubtosa (DN o CN, p ≈ 0,35 en tots dos casos).</li>
@@ -12393,7 +12387,7 @@ Les caixes imprecises (IoU &lt; 0,85) són les que perden. Hem mantingut separad
 <li>els paràmetres del filtre per als taulers fallats es decideixen amb una sola imatge de validació.</li>
 </ul>
 </li>
-<li><strong>Demostració.</strong> <code>analitzar_tauler(ruta)</code> fa tot el procés en ≈ 1 s per imatge en CPU i dona la mateixa matriu que la cadena avaluada en 19 de 20 imatges; l'única diferència és en una casella dubtosa.</li>
+<li><strong>Demostració.</strong> <code>analitzar_tauler(ruta)</code> fa tot el procés en ≈ 1,2 s per imatge en CPU i dona la mateixa matriu que la cadena avaluada en 19 de 20 imatges; l'única diferència és en una casella dubtosa.</li>
 </ol>
 </div>
 </div>

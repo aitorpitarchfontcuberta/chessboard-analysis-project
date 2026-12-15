@@ -7840,11 +7840,11 @@ i el localitzador per a l'etapa 5.</p>
 </tr>
 <tr>
 <td>6. Valoració visual de les dues configuracions (20 val) i elecció</td>
-<td>fet (valoració <strong>proposta</strong>, pendent de confirmar per Aitor i Miquel)</td>
+<td>fet (valoració confirmada per Aitor i Miquel)</td>
 </tr>
 <tr>
 <td>7. Avaluació final a test (20 imatges, només la configuració triada)</td>
-<td>fet (valoració <strong>proposta</strong>)</td>
+<td>fet (valoració confirmada)</td>
 </tr>
 <tr>
 <td>8. Localitzador per a l'etapa 5 (totes les imatges de val i test)</td>
@@ -8857,7 +8857,7 @@ caselles). Després l'apliquem a les imatges de validació sense mirar-ne les an
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Histogrames H-S apresos amb 70 imatges de TRAIN de 14 grups: 30 s
+<pre>Histogrames H-S apresos amb 70 imatges de TRAIN de 14 grups: 12 s
 </pre>
 </div>
 </div>
@@ -9708,7 +9708,7 @@ per reutilitzar-les a les seccions següents.</p>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Configuració inicial: 1.17 s per imatge (lectura de l'original i reducció incloses)
+<pre>Configuració inicial: 1.05 s per imatge (lectura de l'original i reducció incloses)
 Imatges sense quadrilàter: cap
 </pre>
 </div>
@@ -10142,7 +10142,7 @@ mateixos candidats.</p>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Variant: 1.43 s per imatge sobre la còpia de 640 px (la inicial n'és una part)
+<pre>Variant: 0.93 s per imatge sobre la còpia de 640 px (la inicial n'és una part)
 </pre>
 </div>
 </div>
@@ -10473,7 +10473,7 @@ mateixos candidats.</p>
 <li>La semblança amb el damer del quadrilàter triat va de 0,472 (V14) a 0,748 (V17). Per als quadrilàters de la configuració inicial anava de 0,002 a 0,746: els valors molt baixos (V01, V06, V07, V17) són els quadrilàters que surten del tauler o que no estan alineats amb les caselles.</li>
 <li>La majoria de vegades el candidat triat és la primera hipòtesi 1D d'una família i una altra de l'altra, i un desplaçament d'una casella. És a dir, <strong>les línies bones gairebé sempre eren entre les candidates</strong>: el que fallava era la tria.</li>
 <li><strong>Per què píxel a píxel i no amb la mediana de cada casella?</strong> La mediana de cada casella resumeix 64 × 64 px en un sol valor: si el quadrilàter està desplaçat mitja casella o té una franja del marc, la mediana encara surt del color «correcte» i la puntuació gairebé no baixa. Amb medianes es triaria un candidat diferent a 19 de 20 imatges, i a la figura es veu que a V01 i V02 la mediana tria un quadrilàter que inclou el marc, mentre que la correlació píxel a píxel tria la quadrícula. La correlació penalitza qualsevol desajust perquè compara cada píxel amb la posició exacta on hauria d'haver-hi el canvi de casella.</li>
-<li>La variant triga uns <strong>2 s per imatge</strong> (la inicial n'és una part, ≈ 1 s): 225 rectificacions petites de 128 × 128 px.</li>
+<li>La variant triga <strong>0,93 s per imatge</strong> sobre la còpia de 640 px (la configuració inicial n'és una part; aquesta, comptant la lectura de l'original i la reducció, triga 1,05 s): 225 rectificacions petites de 128 × 128 px. Els temps varien entre execucions segons la càrrega de l'ordinador, però són sempre de l'ordre d'1 s per imatge.</li>
 </ul>
 </div>
 </div>
@@ -10967,10 +10967,11 @@ centrals (quadrícula groga) i deixem una casella de marge a cada costat, de man
 </tr>
 </tbody>
 </table>
-<p>És una <strong>valoració manual</strong>, no una mesura d'exactitud geomètrica. La classificació de cada imatge és una <strong>proposta</strong>
-feta per Claude mirant aquestes figures. Està desada a <code>RESULTATS/tauler/valoracio_visual_mostres.csv</code>, amb una
-columna <code>valoracio_confirmada</code> perquè Aitor i Miquel la revisin. Els recomptes fan servir la valoració confirmada si
-n'hi ha, i si no, la proposta.</p>
+<p>És una <strong>valoració manual</strong>, no una mesura d'exactitud geomètrica. La valoració de cada imatge la va proposar Claude (l'eina
+d'IA que hem fet servir de suport) mirant aquestes figures, i després Aitor i Miquel l'hem revisada i <strong>confirmada</strong>:
+les 70 valoracions del fitxer coincideixen amb la proposta. Està desada a
+<code>RESULTATS/tauler/valoracio_visual_mostres.csv</code> (columnes <code>valoracio_proposta</code> i <code>valoracio_confirmada</code>), i els
+recomptes fan servir la valoració confirmada.</p>
 </div>
 </div>
 </div>
@@ -11017,7 +11018,7 @@ n'hi ha, i si no, la proposta.</p>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Files de valoració: 70 · confirmades per Aitor i Miquel: 0
+<pre>Files de valoració: 70 · confirmades per Aitor i Miquel: 70
 </pre>
 </div>
 </div>
@@ -11572,7 +11573,7 @@ n'hi ha, i si no, la proposta.</p>
 <li>Per densitat, la variant té 7/7 correctes a densitat baixa i mitjana, i 5/6 a densitat alta. La inicial falla a totes les densitats.</li>
 <li><strong>Elegim la variant com a configuració final.</strong> La diferència (19 davant de 4 correctes) és molt més gran que qualsevol incertesa de la valoració visual.</li>
 <li><strong>Precaució:</strong> hem dissenyat la variant mirant aquestes 20 imatges (hem descartat la mediana i el color perquè hi fallaven), de manera que el resultat de validació és optimista. L'estimació honesta és la de test (secció 7).</li>
-<li>La classificació és una <strong>proposta</strong> que Aitor i Miquel han de confirmar mirant les figures; el CSV té les columnes <code>valoracio_confirmada</code> i <code>comentari_confirmacio</code> per fer-ho, i el notebook fa servir la confirmada si existeix.</li>
+<li>La valoració l'hem <strong>confirmada</strong> tots dos mirant les figures (columna <code>valoracio_confirmada</code> del CSV); coincideix amb la proposta inicial a totes les imatges.</li>
 </ul>
 </div>
 </div>
@@ -11589,7 +11590,7 @@ triat com a confiança i fixem un llindar amb validació. Primer mirem com es re
 valoració, i després a <strong>totes</strong> les 302 imatges de validació (el localitzador de la secció 8 aplicat a la partició de
 validació). La mostra només té un cas incorrecte, massa poc per fixar un llindar. Per això hem valorat també, amb els
 mateixos criteris, les <strong>10 imatges de validació de fora de la mostra amb la puntuació més baixa</strong> (identificadors
-B01–B10 al CSV de valoració, també com a proposta). Són les candidates més probables a fallada.</p>
+B01–B10 al CSV de valoració, també confirmades). Són les candidates més probables a fallada.</p>
 </div>
 </div>
 </div>
@@ -11601,7 +11602,7 @@ B01–B10 al CSV de valoració, també com a proposta). Són les candidates més
 <div class="jp-InputPrompt jp-InputArea-prompt">In [23]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
-<div class="highlight hl-ipython3"><pre><span></span><span class="n">FORCAR_LOCALITZACIO</span> <span class="o">=</span> <span class="kc">False</span>   <span class="c1"># True: torna a localitzar totes les imatges (≈ 1,5 s per imatge)</span>
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">FORCAR_LOCALITZACIO</span> <span class="o">=</span> <span class="kc">False</span>   <span class="c1"># True: torna a localitzar totes les imatges (≈ 1 s per imatge)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">localitzacions</span><span class="p">(</span><span class="n">particio</span><span class="p">):</span>
@@ -12209,7 +12210,7 @@ El criteri la reprodueix exactament: True
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Variant sobre les 20 imatges de test: 1.54 s per imatge
+<pre>Variant sobre les 20 imatges de test: 0.49 s per imatge
 </pre>
 </div>
 </div>
@@ -12639,7 +12640,7 @@ El criteri la reprodueix exactament: True
 <li><strong>Test (variant): 18 correctes, 1 parcial i 1 incorrecte.</strong> És gairebé el mateix que a validació (19 / 0 / 1), tot i que la variant s'havia dissenyat mirant la mostra de validació. Aquesta és l'estimació honesta del rendiment de la localització.</li>
 <li>Per densitat: 6/6 correctes a densitat baixa, 7/7 a mitjana i 5/7 a alta. Les dues fallades són imatges de G099 amb <strong>32 peces</strong>: <strong>T19</strong> està desplaçat una fila (entra el marc de dalt i la fila de peces blanques del fons queda fora) i <strong>T20</strong>, dues files cap a la taula. Les altres quatre imatges amb 32 peces (T06, T07, T13 i T14) són correctes.</li>
 <li>Cap de les dues queda marcada pel llindar (0,496 i 0,592): com a validació, la confiança no detecta els desplaçaments en taulers plens.</li>
-<li>La variant triga 1,54 s per imatge en aquesta execució.</li>
+<li>La variant triga 0,49 s per imatge en aquesta execució (amb la lectura de l'original inclosa).</li>
 <li>No hem canviat res després de veure aquests resultats.</li>
 </ul>
 </div>
@@ -13064,13 +13065,13 @@ H (original → 512 × 512):
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h2 id="9.-Conclusions">9. Conclusions<a class="anchor-link" href="#9.-Conclusions">¶</a></h2><ul>
 <li><strong>Configuració inicial</strong> (Hough + regularitat 1D, sense tocar): <strong>4 correctes, 7 parcials i 9 incorrectes</strong> a les 20 imatges de validació. L'error típic és triar una sèrie de línies desplaçada una posició, de manera que entra el marc i es perd una fila o columna, o saltar a línies de la taula o la moqueta.</li>
-<li><strong>Variant</strong> (una sola idea: triar entre 5 × 5 hipòtesis 1D i els seus desplaçaments d'una casella el quadrilàter que més s'assembla a un damer a la vista rectificada, amb correlació píxel a píxel): <strong>19 correctes i 1 incorrecte</strong> a validació. La triem com a configuració final. Triga uns 2 s per imatge, el doble que la inicial.</li>
+<li><strong>Variant</strong> (una sola idea: triar entre 5 × 5 hipòtesis 1D i els seus desplaçaments d'una casella el quadrilàter que més s'assembla a un damer a la vista rectificada, amb correlació píxel a píxel): <strong>19 correctes i 1 incorrecte</strong> a validació. La triem com a configuració final. Triga de l'ordre d'1 s per imatge, com la inicial (§5.3).</li>
 <li><strong>Test</strong> (només la variant, 20 imatges amb el mateix criteri estratificat): <strong>18 correctes, 1 parcial i 1 incorrecte</strong>. Les tres fallades de les dues mostres (V14, T19 i T20) són taulers amb 32 peces.</li>
 <li><strong>Perfils i Fourier:</strong> la rectificació converteix un perfil sense període clar en un amb pics cada 64 px (8 cicles per amplada i harmònics). La periodicitat no distingeix candidats desplaçats una casella (el mòdul de Fourier no té fase), i per això no l'hem fet servir per triar ni com a prova d'haver trobat el tauler.</li>
 <li><strong>Color:</strong> l'histograma après amb train descarta la taula si s'aprèn sense les peces, però selecciona tot el paper (també el marc) i les rajoles clares de la moqueta. No resol l'error principal i per això no forma part de la variant.</li>
 <li><strong>Confiança:</strong> la semblança amb el damer del quadrilàter triat, amb un llindar de 0,30 fixat amb validació. Marca 1 imatge de validació i 4 de test, i detecta les fallades grosses, però no els desplaçaments en taulers plens: les peces fan baixar la puntuació dels quadrilàters correctes.</li>
 <li><strong>Per a l'etapa 5:</strong> <code>localitzador.localitzar_tauler</code> i <code>RESULTATS/tauler/cantonades_val_test.csv</code> (cantonades a l'original, H de l'original a 512 × 512, confiança i marca de fallada de les 606 imatges de validació i test).</li>
-<li><strong>Pendent:</strong> que Aitor i Miquel confirmin la valoració visual (columna <code>valoracio_confirmada</code> del CSV de valoració). Si canvia alguna etiqueta, el notebook recalcula els recomptes.</li>
+<li><strong>Valoració visual confirmada</strong> per Aitor i Miquel (columna <code>valoracio_confirmada</code> del CSV de valoració): les 70 valoracions coincideixen amb la proposta, de manera que els recomptes no canvien.</li>
 </ul>
 </div>
 </div>

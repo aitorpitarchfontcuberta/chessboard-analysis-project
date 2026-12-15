@@ -8624,15 +8624,15 @@ Volem una xarxa que permeti fer diverses comparacions controlades a la fase 2B d
 <th>0</th>
 <td>(16, 32, 64, 128)</td>
 <td>99228</td>
-<td>0.603</td>
-<td>2.3</td>
+<td>0.537</td>
+<td>2.1</td>
 </tr>
 <tr>
 <th>1</th>
 <td>(32, 64, 128, 256)</td>
 <td>391980</td>
-<td>1.370</td>
-<td>5.3</td>
+<td>1.302</td>
+<td>5.1</td>
 </tr>
 </tbody>
 </table>
@@ -8889,7 +8889,7 @@ Temps mitjà per època: 156 s | total: 52.1 min
 <li>La normalització s'ha calculat només amb train: a 96 px, mitjana (0,476, 0,455, 0,422) i desviació (0,258, 0,256, 0,250)
 per a R, G i B. Aplicada a train, dona mitjana ≈ 0 i desviació ≈ 0,99, com volíem. Està desada a <code>RESULTATS/models/</code>.</li>
 <li>La CNN té <strong>99.228 paràmetres</strong>. La mesura de temps (§2.2) estimava 2,1 min per època de train per a aquesta xarxa,
-davant de 5,4 min per a la de doble amplada (391.980 paràmetres).</li>
+davant de 5,1 min per a la de doble amplada (391.980 paràmetres).</li>
 <li>A la pràctica, cada època (train + avaluació de validació) ha trigat <strong>156 s de mitjana</strong> a 96 px, i l'entrenament
 sencer, 52,1 min: dins de l'objectiu de pocs minuts per època a CPU.</li>
 <li>La parada anticipada s'ha activat a l'època 20; la <strong>millor època és la 15</strong>, amb <strong>accuracy 0,9844 i macro-F1 0,9762

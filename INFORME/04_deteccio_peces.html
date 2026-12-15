@@ -7839,7 +7839,7 @@ l'entrenament) i <strong>avaluat aquí en local</strong>, en CPU, amb mètriques
 </tr>
 <tr>
 <td>7. Peces capturades i deteccions fora del tauler</td>
-<td>fet (recompte visual <strong>proposat</strong>, pendent de confirmar per Aitor i Miquel)</td>
+<td>fet (recompte visual confirmat per Aitor i Miquel)</td>
 </tr>
 <tr>
 <td>8. Deteccions desades per a l'etapa 5</td>
@@ -10093,13 +10093,7 @@ qualsevol confiança (≥ 0,001).</p>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>val: 10 deteccions acceptades fora del tauler -&gt; 10 són peces en joc (TP) i 0 són FP; imatges: {'G076_IMG077': 10}</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>
+<pre>val: 10 deteccions acceptades fora del tauler -&gt; 10 són peces en joc (TP) i 0 són FP; imatges: {'G076_IMG077': 10}
 test: 40 deteccions acceptades fora del tauler -&gt; 39 són peces en joc (TP) i 1 són FP; imatges: {'G087_IMG076': 11, 'G099_IMG001': 8, 'G099_IMG011': 6, 'G099_IMG047': 6, 'G099_IMG061': 5, 'G087_IMG060': 3, 'G091_IMG036': 1}
 </pre>
 </div>
@@ -10201,9 +10195,9 @@ test: 40 deteccions acceptades fora del tauler -&gt; 39 són peces en joc (TP) i
 mostres fixes de 20 imatges de validació i 20 de test de l'etapa 3 (<code>RESULTATS/particions/mostra_tauler_*.csv</code>,
 triades abans de tenir el detector) i, per a cada imatge, comptem a ull les peces capturades visibles fora del
 tauler i quantes tenen una detecció amb el llindar triat. Les figures mostren el quadrilàter del tauler (blau), les
-deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (taronja, amb el valor). El recompte és una
-<strong>proposta</strong> pendent de confirmar per tots dos, com la valoració visual de l'etapa 3
-(<code>RESULTATS/deteccio/capturades_visibles_mostres.csv</code>).</p>
+deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (taronja, amb el valor). El recompte el va proposar
+Claude i l'hem <strong>confirmat</strong> tots dos a les 40 imatges, com la valoració visual de l'etapa 3
+(<code>RESULTATS/deteccio/capturades_visibles_mostres.csv</code>, columna <code>valoracio_confirmada</code>).</p>
 </div>
 </div>
 </div>
@@ -10326,8 +10320,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>grup de ~9 negres a dalt a l'esquerra; ~3 blan...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>1</th>
@@ -10340,8 +10334,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>grup de ~6 blanques a dalt a la dreta</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>2</th>
@@ -10354,8 +10348,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>no se'n veu cap</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>3</th>
@@ -10368,8 +10362,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>grup de ~7 negres a l'esquerra; la caixa de 0,...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>4</th>
@@ -10382,8 +10376,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>~3 negres a dalt a l'esquerra</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>5</th>
@@ -10396,8 +10390,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>no se'n veu cap</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>6</th>
@@ -10410,8 +10404,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>un peó negre a dalt a la dreta i un peó blanc ...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>7</th>
@@ -10424,8 +10418,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>~8 blanques a dalt i ~12 negres tallades a baix</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>8</th>
@@ -10438,8 +10432,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>1</td>
 <td>una peça negra tallada a la vora dreta (0,036)</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>9</th>
@@ -10452,8 +10446,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>~4 blanques tallades a l'esquerra i una negra ...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>10</th>
@@ -10466,8 +10460,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>~6 negres a dalt i ~6 blanques a baix</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>11</th>
@@ -10480,8 +10474,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>~3 blanques a dalt i ~3 negres a baix a la dre...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>12</th>
@@ -10494,8 +10488,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>no se'n veu cap; les 4 caixes de confiança bai...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>13</th>
@@ -10508,8 +10502,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>32 peces en joc</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>14</th>
@@ -10522,8 +10516,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>~12 blanques a dalt a l'esquerra i ~6 negres t...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>15</th>
@@ -10536,8 +10530,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>~8 blanques a dalt i ~10 negres tallades a baix</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>16</th>
@@ -10550,8 +10544,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>~9 negres a dalt a l'esquerra</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>17</th>
@@ -10564,8 +10558,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>~4 blanques a dalt i ~4 negres a baix a la dre...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>18</th>
@@ -10578,8 +10572,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>un peó blanc a la dreta</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>19</th>
@@ -10592,8 +10586,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>32 peces en joc</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>20</th>
@@ -10606,8 +10600,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>~7 negres a dalt a l'esquerra</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>21</th>
@@ -10620,8 +10614,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>no se'n veu cap</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>22</th>
@@ -10634,8 +10628,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>~5 negres a dalt a l'esquerra</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>23</th>
@@ -10648,8 +10642,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>1</td>
 <td>~3 negres a dalt i ~3 blanques tallades a baix...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>24</th>
@@ -10662,8 +10656,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>un peó blanc a dalt i un peó negre a baix a l'...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>25</th>
@@ -10676,8 +10670,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>32 peces en joc</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>26</th>
@@ -10690,8 +10684,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>32 peces en joc</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>27</th>
@@ -10704,8 +10698,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>1</td>
 <td>~10 negres a dalt a la dreta i ~7 blanques tal...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>28</th>
@@ -10718,8 +10712,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>2</td>
 <td>~8 negres a dalt i ~7 blanques tallades a baix...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>29</th>
@@ -10732,8 +10726,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>2</td>
 <td>~5 negres a dalt i ~7 blanques tallades a baix...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>30</th>
@@ -10746,8 +10740,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>2</td>
 <td>~3 negres a dalt (una amb 0,001), una negra ta...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>31</th>
@@ -10760,8 +10754,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>1</td>
 <td>~2 blanques a dalt i una negra tallada a baix ...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>32</th>
@@ -10774,8 +10768,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>32 peces en joc</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>33</th>
@@ -10788,8 +10782,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>32 peces en joc; la caixa de confiança baixa é...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>34</th>
@@ -10802,8 +10796,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>~8 blanques a dalt a l'esquerra</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>35</th>
@@ -10816,8 +10810,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>~7 blanques a dalt a la dreta</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>36</th>
@@ -10830,8 +10824,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>~6 negres a dalt a la dreta; la caixa de 0,002...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>37</th>
@@ -10844,8 +10838,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>~2 blanques tallades a la dreta</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>38</th>
@@ -10858,8 +10852,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>32 peces en joc; les deteccions «fora» són pec...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 <tr>
 <th>39</th>
@@ -10872,8 +10866,8 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 <td>0</td>
 <td>0</td>
 <td>32 peces en joc; les deteccions «fora» són la ...</td>
-<td>NaN</td>
-<td>NaN</td>
+<td>confirmat</td>
+<td>confirmat (Aitor): cap peça capturada detectad...</td>
 </tr>
 </tbody>
 </table>
@@ -10943,7 +10937,7 @@ deteccions amb confiança ≥ llindar (verd) i les de confiança més baixa (tar
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<p><strong>Observacions</strong> (recompte <strong>proposat</strong>, pendent de confirmar per Aitor i Miquel).</p>
+<p><strong>Observacions</strong> (recompte confirmat per Aitor i Miquel).</p>
 <ul>
 <li><strong>A la mostra de val</strong> (20 imatges) comptem <strong>128 peces capturades visibles</strong> (la cota era 228; la resta queden fora de la foto o tapades). <strong>A la de test</strong>, <strong>100</strong> (cota 155).</li>
 <li><strong>Cap no té detecció amb el llindar 0,37</strong> (0 de les 228 visibles, 128 + 100). Només 10 tenen alguna caixa de confiança molt baixa (1 a val, amb 0,036; 9 a test, totes ≤ 0,015), i gairebé sempre són peces <strong>tallades per la vora de la foto</strong>.</li>
@@ -11165,7 +11159,7 @@ depèn de les anotacions i l'etapa 5 ho calcularà amb <code>metriques.py</code>
 </table>
 <ul>
 <li><strong>Errors</strong>: tots són d'<strong>oclusió</strong> (peons tapats, caixes mal ajustades en files de peces solapades), excepte un FP de test sobre una peça capturada.</li>
-<li><strong>Peces capturades</strong>: el detector <strong>les ignora</strong>. A la mostra visual (proposta pendent de confirmar), 0 de 228 capturades visibles es detecten amb el llindar; a tot val i test, només 1 FP fora del tauler. <strong>Implicació per a l'etapa 5</strong>: el filtre espacial eliminarà molt pocs FP, i el risc principal és que tregui peces en joc quan el tauler està mal localitzat (10 TP a val i 39 a test). Cal decidir-lo amb validació.</li>
+<li><strong>Peces capturades</strong>: el detector <strong>les ignora</strong>. A la mostra visual (confirmada), 0 de 228 capturades visibles es detecten amb el llindar; a tot val i test, només 1 FP fora del tauler. <strong>Implicació per a l'etapa 5</strong>: el filtre espacial eliminarà molt pocs FP, i el risc principal és que tregui peces en joc quan el tauler està mal localitzat (10 TP a val i 39 a test). Cal decidir-lo amb validació.</li>
 <li>Deteccions per a l'etapa 5: <code>RESULTATS/deteccio/deteccions_val_test.csv</code> (totes, amb <code>acceptada</code> i posició respecte del tauler) i configuració a <code>RESULTATS/deteccio/detector_final.json</code>.</li>
 <li><strong>Limitacions</strong>: un sol entrenament (sense repeticions ni la fase sense <em>mosaic</em>); val s'ha fet servir per a l'<em>early stopping</em> i per al llindar; mètriques a prop del sostre, que no permeten distingir configuracions properes.</li>
 </ul>
