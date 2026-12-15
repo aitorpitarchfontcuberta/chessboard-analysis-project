@@ -34,7 +34,7 @@ El treball pràctic es fa en uns notebooks de Jupyter, un per etapa, que contene
 | `NOTEBOOKS/03_localitzacio_tauler.ipynb` | Etapa 3: localització i rectificació del tauler (configuració inicial, variant, perfils i Fourier, valoració visual i localitzador per a l'etapa 5) |
 | `NOTEBOOKS/04_deteccio_colab.ipynb` | Etapa 4: exportació i entrenament del detector a Google Colab (registre de l'entrenament, executat amb GPU) |
 | `NOTEBOOKS/04_deteccio_peces.ipynb` | Etapa 4: avaluació del detector en local (inferència, mètriques pròpies, tria del llindar i de la NMS, test, errors i peces capturades) |
-| `NOTEBOOKS/05_integracio.ipynb` | Etapa 5: integració i matriu 8 × 8 (pendent) |
+| `NOTEBOOKS/05_integracio.ipynb` | Etapa 5: punt de suport, filtratge espacial, CNN sobre les deteccions, sistema complet, assignació a caselles, matriu 8 × 8 i `analitzar_tauler` |
 
 El codi reutilitzable que criden els notebooks és a la carpeta `CODI/` (un subpaquet per etapa) i els resultats que es conserven (partició, figures, models) són a `RESULTATS/`.
 
@@ -50,7 +50,7 @@ El codi reutilitzable que criden els notebooks és a la carpeta `CODI/` (un subp
 | R | Revisió intermèdia | Fet: guia per a la revisió (secció següent), notebooks 01 i 02 reexecutats sense errors | — |
 | 3 | Localització del tauler | Fet: configuració inicial (Hough + regularitat 1D) i variant (tria per semblança amb un damer), perfils i Fourier, valoració visual de 20 imatges de validació (inicial 4 / 7 / 9, variant 19 / 0 / 1 correctes / parcials / incorrectes) i de 20 de test amb la variant (18 / 1 / 1); cantonades de totes les imatges de validació i test desades per a l'etapa 5. Valoració visual pendent de confirmar per tots dos | 03 |
 | 4 | Detecció de peces | Fet: YOLO11s preentrenat a COCO ajustat a Colab (1024 px, aturat a l'època 29, millor 19); NMS 0,6 i llindar 0,37 triats a validació; test P 0,9993, R 0,9999, F1 0,9996; el detector ignora les peces capturades; deteccions desades per a l'etapa 5. Recompte visual de capturades pendent de confirmar per tots dos | 04 |
-| 5 | Integració i 8 × 8 | Pendent | 05 |
+| 5 | Integració i 8 × 8 | Fet: punt de suport f = 0,30 i filtre (marge 0,75 caselles, taulers fallats sense filtrar) triats a validació; mateix detector sense filtre i amb filtre (test F1 0,9996 → 0,9987); CNN sobre deteccions (test macro-F1 0,9733); sistema complet amb classe (test P 0,9835, R 0,9820, F1 0,9828); caselles amb assignació òptima i marques de dubte; `analitzar_tauler`. Reconstrucció 8 × 8 valorada només visualment | 05 |
 
 [[SALT]]
 
@@ -93,7 +93,7 @@ La revisió intermèdia no té entrega: hi portem els notebooks i els resultats 
 1. **Fase 2B (classificació)** — *feta després de la revisió; vegeu les seccions 5.2, 5.3 i 6.1.* Una modificació justificada amb comparació controlada (augmentació, pèrdua ponderada o taxa d'aprenentatge decreixent) decidida amb macro-F1 de validació; elecció de 64 o 96 px; avaluació final a test (accuracy, macro-F1, matriu de confusió) i anàlisi d'errors de tipus i de color; desar el model i el preprocessament.
 2. **Fase 3 (localització)** — *feta després de la revisió; vegeu les seccions 4.2, 5.4, 5.5 i 6.2.* Configuració inicial i una variant (color o regularitat 2D), perfils de projecció i Fourier abans i després de rectificar, i valoració visual correcte / parcial / incorrecte de les 20 imatges de validació fixades i de 20 de test.
 3. **Fase 4 (detecció, a Google Colab).** Detector d'una classe «peça» amb pesos preentrenats (no entrenats amb aquest dataset), exportant les dades amb el mateix manifest; llindar de confiança i NMS triats amb validació; P, R i F1 amb IoU ≥ 0,5 i aparellament un a un amb codi propi.
-4. **Fase 5 (integració).** Punt de suport de cada detecció i filtrat pel quadrilàter (el mateix detector abans i després), retalls de l'original i classificació amb la CNN, assignació a caselles amb la homografia i matriu 8 × 8; avaluació del sistema complet.
+4. **Fase 5 (integració)** — *feta; vegeu les seccions 4.4, 5.8, 5.9 i 6.4.* Punt de suport de cada detecció i filtrat pel quadrilàter (el mateix detector abans i després), retalls de l'original i classificació amb la CNN, assignació a caselles amb la homografia i matriu 8 × 8; avaluació del sistema complet.
 5. **Fase 6 (informe final i oral).** Completar les vuit seccions, revisar la coherència de les xifres i preparar les preguntes de l'annex B.
 
 [[SALT]]
@@ -119,7 +119,9 @@ Hem dividit el problema en cinc etapes, tal com proposa l'enunciat. Cada etapa t
 
 > **Per entendre-ho · per què separem detecció i classificació.** Podríem entrenar un únic detector de 12 classes, però l'enunciat ens demana separar-ho: un detector genèric que només diu «aquí hi ha una peça» i una CNN que decideix quina peça és a partir del retall. Així podem mesurar on es produeix cada error (detecció, filtrat, classificació o casella) i entendre millor el sistema.
 
-[Pendent · Fase 5: esquema gràfic del sistema complet amb les connexions entre etapes.]
+L'esquema següent mostra com s'encadenen les etapes a l'etapa 5 (secció 4.4). La foto original entra a dues branques independents: la localització del tauler (etapa 3), que en dona les cantonades, la homografia H i una marca de fallada, i el detector (etapa 4), que en dona les caixes de les peces amb la seva confiança. Les dues branques s'ajunten al **punt de suport**: cada caixa es redueix a un punt de la seva base, que es porta a la vista rectificada amb H i decideix si la detecció és sobre el tauler. Les caixes conservades es retallen **de la foto original** i passen per la CNN (etapa 2). Finalment, cada peça s'assigna a una casella i es construeix la matriu 8 × 8. Les dues puntuacions, la confiança del detector i la probabilitat del classificador, es mantenen separades fins al final.
+
+![Esquema del sistema complet. Blau: etapes desenvolupades per separat; taronja: passos de la integració; verd: sortida. Les fletxes indiquen què passa d'una etapa a la següent.](RESULTATS/figures/integracio_esquema_sistema.png)
 
 [[SALT]]
 
@@ -789,9 +791,70 @@ En local (CPU), prediem amb `best.pt` sobre les **mateixes imatges exportades** 
 
 > **Per entendre-ho · emparellament u a u per ordre de confiança.** Per comptar encerts cal decidir quina detecció correspon a cada peça. Si una peça pogués justificar totes les caixes que s'hi solapen, un detector que repetís cada caixa tres vegades tindria la mateixa precisió que un de net. Per això cada peça s'aparella com a molt amb una detecció i la detecció més segura tria primer; les altres caixes sobre la mateixa peça són **duplicats** i compten com a FP. Una conseqüència pràctica: el destí d'una detecció només depèn de les que tenen més confiança, de manera que aplicar un llindar és quedar-se amb el principi de la llista ordenada. Emparellem una sola vegada i obtenim P, R i F1 a tots els llindars (ho hem comprovat numèricament, `NOTEBOOKS/04_deteccio_peces.ipynb` §3.1).
 
-## 4.4 Filtrat espacial i assignació a caselles
+## 4.4 Integració: punt de suport, filtratge espacial, classificació i caselles
 
-[Pendent · Fase 5.]
+L'etapa 5 encadena les tres anteriors (`NOTEBOOKS/05_integracio.ipynb`, codi a `CODI/integracio/`). Per a cada foto partim de les **cantonades i la homografia H** de l'etapa 3 (`RESULTATS/tauler/cantonades_val_test.csv`), de les **deteccions** de l'etapa 4 (NMS 0,6 i llindar 0,37, `RESULTATS/deteccio/deteccions_val_test.csv`) i de la **CNN** de l'etapa 2 (`RESULTATS/models/classificador_final/`). Tots els paràmetres nous els hem triat amb validació i els hem desat a `RESULTATS/integracio/sistema_final.json` abans de mirar test.
+
+### Punt de suport
+
+Per saber si una peça és sobre el tauler i a quina casella és, necessitem un punt per peça. **El centre de la caixa no serveix**: la càmera mira el tauler de biaix, la peça s'aixeca cap a la part de dalt de la foto, i el centre de la caixa cau damunt de la casella del darrere. El que és a la casella és la **base**.
+
+La base d'una peça és un disc que, vist de biaix, es veu com una el·lipse. El costat de baix de la caixa toca el punt més proper a la càmera d'aquesta el·lipse; el centre del disc queda una mica més amunt. Per això definim
+
+    punt de suport = (x + w/2,  y + h − f·w),
+
+on f és una fracció de l'amplada de la caixa. Amb f = 0 tenim el punt mig del costat de baix, que és el que vam fer servir a l'etapa 4 per comptar què queia fora del tauler. El valor f = **0,30** l'hem triat amb validació (secció 5.8).
+
+> **Per entendre-ho · el punt de suport.** Imaginem un got vist de biaix: la boca és una el·lipse, i el punt més baix de l'el·lipse és la vora de davant, no el centre. Amb la base d'una peça passa el mateix. Si la base té radi r i la càmera mira el tauler amb una elevació θ, el centre de la base queda r·sin θ per sobre del costat de baix de la caixa. Com que la base és la part més ampla de la peça, r ≈ w/2, i el desplaçament és f·w amb f = sin θ / 2. Amb una elevació d'uns 37°, f ≈ 0,30. Portant aquest punt a la vista rectificada amb la homografia, cau al mig de la casella on hi ha la peça. Amb el centre de la caixa, en canvi, cauria sobre el cos inclinat de la peça, sovint a la casella del darrere.
+
+### Filtratge espacial
+
+El detector treballa sobre la **foto sencera**. Si li passéssim només el tauler retallat, tallaríem les peces altes, que sobresurten del quadrilàter. Però a la foto sencera també hi ha peces capturades i objectes de la taula. El filtre porta el punt de suport de cada detecció a la vista rectificada (512 × 512 px, 64 px per casella) i **conserva la detecció si cau dins del tauler ampliat un marge de m caselles** per cada costat. Hem triat amb validació (secció 5.8):
+
+- un marge de **m = 0,75 caselles**;
+- **no filtrar** les imatges amb el tauler marcat com a fallada a l'etapa 3, perquè el seu quadrilàter no és fiable.
+
+> **Per entendre-ho · filtratge espacial.** És un filtre que no mira la imatge: només mira *on* és cada detecció respecte del tauler. Hi ha dues raons per les quals pot fallar. Si el quadrilàter és correcte, una peça de la vora pot tenir el punt de suport just fora de la quadrícula; per això hi afegim un marge. Si el quadrilàter està desplaçat, una fila sencera de peces en joc pot quedar «fora», i el filtre la treu. Per tant, la qualitat del filtre depèn de la de l'etapa 3. L'enunciat demana comparar el **mateix detector** (mateixos pesos, mateixa NMS, mateix llindar) sense filtre i amb filtre, perquè l'única diferència entre les dues mesures sigui el filtre.
+
+### Classificació de les deteccions
+
+Per a cada detecció conservada retallem la caixa de la **foto original** a resolució completa amb exactament el procediment de l'etapa 2 (`ClassificadorPeces.classificar_caixes`: marge del 10 %, marges grisos fins a quadrat, 64 px, `INTER_AREA` i la normalització de train) i la classifiquem amb la CNN. No fem servir la vista rectificada: la homografia aplana el pla del tauler però **deforma les peces**, que no són en aquest pla, i la CNN s'ha entrenat amb retalls de la foto.
+
+De cada detecció desem dues puntuacions que **no combinem**: la **confiança del detector** («aquí hi ha una peça», etapa 4) i la **probabilitat del classificador** de la classe predita («és aquesta peça», etapa 2). Responen preguntes diferents, i mantenir-les separades ens permet saber quina de les dues etapes dubta.
+
+### Assignació a caselles
+
+Seguim la convenció de l'enunciat: **files 0–7 de dalt a baix i columnes 0–7 d'esquerra a dreta, segons la vista rectificada**. La cantonada de la foto amb x + y més petita va a dalt a l'esquerra. No identifiquem el costat de les blanques ni fem servir la notació a1–h8, perquè el dataset no inclou l'orientació del tauler.
+
+1. **Casella natural.** El punt de suport rectificat (u, v) cau a la casella (fila, columna) = (⌊v / 64⌋, ⌊u / 64⌋). Si cau al marge del filtre (fora de la quadrícula), li toca la casella de la vora més propera.
+2. **Conflictes.** Si dues peces cauen a la mateixa casella (impossible en una partida), resolem totes les peces de la foto alhora amb una **assignació òptima** (algorisme hongarès). Cada peça va a una casella diferent i la suma de les distàncies² entre cada punt i el centre de la seva casella és mínima. Sense conflictes, el resultat és la casella natural. Amb un conflicte, es mou a una casella **veïna** lliure la peça que costa menys de moure, que és la que té el punt més a prop de la frontera. Si no hi ha cap casella veïna lliure, la peça queda sense casella.
+3. **Caselles dubtoses.** Marquem una casella com a dubtosa si:
+   - la probabilitat del classificador és inferior a **0,8**, llindar triat amb validació (secció 5.8);
+   - el punt és a menys de **0,1 caselles** d'una línia interior de la quadrícula; és la dispersió típica del punt de suport mesurada a validació;
+   - o la peça s'ha mogut per un conflicte.
+4. **Tauler marcat com a fallada.** Construïm la matriu igualment, però amb un **avís** que la invalida sencera. També avisem quan hi ha peces amb el punt al marge (fora de la quadrícula) o peces mogudes per conflictes, perquè solen indicar un quadrilàter desplaçat. Els avisos no canvien cap resultat.
+
+> **Per entendre-ho · l'assignació òptima (algorisme hongarès).** Tenim N peces i 64 caselles, i volem que cada peça vagi a una casella diferent amb el mínim «cost» total; aquí el cost és la distància² de cada punt de suport al centre de la casella. Provar totes les combinacions seria impossible, però l'algorisme hongarès troba la solució òptima de manera eficient. Si no hi ha conflictes, posa cada peça a la seva casella; si n'hi ha, decideix quina peça del conflicte es mou, mirant totes les peces alhora. Té un punt feble que hem vist a les dades: no sap quina detecció és més fiable. Si una caixa errònia del detector cau a la casella d'una peça real, pot fer que sigui la peça real la que es mogui (secció 6.4).
+
+### Representació i funció d'extrem a extrem
+
+La sortida és una **matriu 8 × 8 d'abreviatures**: tipus (R rei, D dama, T torre, A alfil, C cavall, P peó) i color (B blanc, N negre), amb «·» per a les caselles buides. Les dubtoses porten un «?». Per exemple, aquesta és la sortida per a la imatge T04 de test (`NOTEBOOKS/05_integracio.ipynb` §7.6), on totes les peces són correctes:
+
+```
+       0    1    2    3    4    5    6    7
+  0    ·   PN    ·    ·    ·    ·   PB    ·
+  1   RN   PN    ·    ·    ·    ·   PB   RB
+  2   AN   PN    ·    ·    ·   CB   PB    ·
+  3    ·    ·    ·    ·    ·   PB   CB   AB
+  4   DN    ·    ·   PN    ·    ·    ·   TB
+  5   TN   TN    ·    ·    ·    ·    ·    ·
+  6    ·   AN   PN   AB    ·    ·    ·   TB
+  7    ·    ·    ·   PN   PB    ·    ·    ·
+```
+
+També dibuixem un **diagrama** amb tres panells: la foto amb el quadrilàter, les deteccions i els punts de suport; la vista rectificada amb la quadrícula; i el tauler 8 × 8 amb les caselles dubtoses vorejades de taronja (figures de la secció 6.4).
+
+La funció `analitzar_tauler(ruta_imatge)` (`CODI/integracio/integrar.py`) fa tot el procés sobre una foto qualsevol, **sense memòria cau**: localitza el tauler, detecta les peces a la foto reduïda a 1024 px, calcula els punts de suport, filtra, classifica i construeix la matriu. Retorna la matriu i la figura. Després de carregar els models (uns 6 s la primera vegada), triga **≈ 1 s per imatge en CPU**: ≈ 0,4–0,7 s el tauler, ≈ 0,4 s el detector i menys de 0,1 s la CNN. Sobre les 20 imatges de la mostra fixa de validació dona la mateixa matriu que la cadena avaluada en 19. La diferència és una casella on la CNN ja dubtava (p = 0,51): el detector llegeix la reducció feta en memòria en lloc de la imatge exportada en JPEG, les caixes es mouen molt poc (IoU ≥ 0,963) i la classe d'aquella peça canvia (§8).
 
 # 5. Experiments i resultats
 
@@ -1047,7 +1110,136 @@ Amb la configuració fixada, hem predit **per primer cop** les 304 imatges de te
 - **Les mètriques són a prop del sostre.** Amb 6 errors a test, no es poden distingir configuracions properes: qualsevol NMS entre 0,5 i 0,8 i qualsevol llindar entre 0,1 i 0,7 donarien gairebé la mateixa F1. La pregunta rellevant per a la resta del sistema ja no és quantes peces es perden, sinó **quines caixes passen a l'etapa 5** (secció 6.3).
 - La inferència en CPU triga 0,46 s per imatge a 1024 px.
 
-[Pendent · Fase 5: sistema complet.]
+## 5.8 Integració: decisions preses amb validació
+
+Totes les decisions d'aquesta secció s'han pres amb **validació** (`NOTEBOOKS/05_integracio.ipynb` §1–6). Test no es va fer servir fins a la secció 5.9.
+
+### Punt de suport
+
+No tenim anotacions de caselles, però sí una propietat que ha de complir el punt bo: **les peces es col·loquen al mig de les caselles**. Amb les 6.158 caixes **anotades** de validació (sense l'única imatge amb el tauler marcat com a fallada) hem portat cada punt candidat a la vista rectificada. Per a cada candidat hem mesurat la distància mitjana al centre de la seva casella i quantes peces cauen a una casella ja ocupada (conflictes). El criteri, fixat abans de mirar els resultats, és la distància mitjana més petita (§1.2):
+
+| Punt | Biaix vertical (caselles) | Distància mitjana al centre (caselles) | Conflictes | Fora del tauler |
+|---|---|---|---|---|
+| Centre de la caixa | −0,172 | 0,450 | 447 | 789 |
+| Base, f = 0 | +0,235 | 0,325 | 37 | 110 |
+| f = 0,20 | +0,085 | 0,175 | 10 | 9 |
+| **f = 0,30** | **+0,002** | **0,143** | **9** | 10 |
+| f = 0,40 | −0,081 | 0,161 | 11 | 27 |
+| f = 0,50 | −0,161 | 0,220 | 22 | 65 |
+
+![Tria del punt de suport amb validació: desviació respecte del centre de la casella i conflictes en funció de f, i on cau el punt dins de la casella (eix vertical) per al centre de la caixa, la base i el punt triat.](RESULTATS/figures/integracio_punt_suport_validacio.png)
+
+- El **centre de la caixa** cau gairebé sempre en una frontera o a la casella del darrere: dona 447 conflictes.
+- El **punt mig del costat de baix** està esbiaixat cap a la part de davant de la casella (+0,235 caselles).
+- A **f = 0,30**, el biaix vertical és pràcticament nul i la distància al centre és mínima.
+- 9 dels 10 punts que queden fora del tauler són de V14, la imatge de la mostra de l'etapa 3 amb el quadrilàter desplaçat.
+- Amb les caixes del detector, les xifres són pràcticament idèntiques: 0,1425 caselles i 11 conflictes (§1.4).
+
+![Comprovació visual a tres imatges de la mostra de validació: centre de la caixa (vermell), base f = 0 (blau) i punt de suport triat (verd), a la foto i a la vista rectificada.](RESULTATS/figures/integracio_punt_suport_exemples.png)
+
+### Filtratge espacial: marge i taulers fallats
+
+Hem comparat el **mateix detector** (mateixes deteccions, emparellades una sola vegada) sense filtre i amb filtre, amb cinc marges i dues polítiques per als taulers fallats (§2.1). Amb el llindar de l'etapa 4 (0,37):
+
+| Configuració | TP | FP | FN | F1 | Peces en joc perdudes |
+|---|---|---|---|---|---|
+| Sense filtre | 6.171 | 3 | 2 | 0,9996 | — |
+| Marge 0 · filtrar-ho tot | 6.150 | 3 | 23 | 0,9979 | G076_IMG077 (10), V14 (9), 2 més |
+| Marge 0,5 · no filtrar els taulers fallats | 6.163 | 3 | 10 | 0,9989 | V14 (8) |
+| Marge 0,75 · filtrar-ho tot | 6.161 | 3 | 12 | 0,9988 | G076_IMG077 (10) |
+| **Marge 0,75 · no filtrar els taulers fallats** | **6.171** | **3** | **2** | **0,9996** | cap |
+| Marge 1 · no filtrar els taulers fallats | 6.171 | 3 | 2 | 0,9996 | cap |
+
+- **Amb aquest llindar, el filtre no treu cap FP en cap configuració**: com vam veure a l'etapa 4, a validació no hi ha cap detecció acceptada de fora del tauler. Només pot fer perdre peces en joc, de dues imatges:
+  - G076_IMG077, l'única imatge de validació amb el tauler marcat com a fallada;
+  - V14, amb el quadrilàter desplaçat una fila, les peces de la qual queden a unes 0,66 caselles de la vora.
+- **Regla de decisió**: F1 més alta; si hi ha empat, una configuració que filtri, perquè l'enunciat ho demana i a llindars baixos el filtre millora la F1; i, entre aquestes, el marge més petit. El desempat l'hem fixat després de veure l'empat, però abans de mirar test.
+- **Configuració triada**: **marge de 0,75 caselles i sense filtrar els taulers fallats** (§2.2). La política per als taulers fallats es decideix amb **una sola imatge**.
+- A validació, sense filtre i amb filtre el resultat és **idèntic** (P 0,9995, R 0,9997, F1 0,9996): el filtre no treu cap detecció acceptada (§2.3).
+- Amb llindars baixos, en canvi, el filtre ajuda. Amb un llindar de 0,001, la F1 passa de 0,9724 a 0,9871. Les 189 deteccions de fora del tauler (sense comptar el tauler fallat) són totes FP, la més segura té confiança 0,322, i queden lluny del tauler: la mediana és a 4,3 caselles i només una és a menys d'una casella.
+
+![Validació: precisió i F1 del mateix detector sense filtre i amb filtre en funció del llindar de confiança (escala logarítmica). Coincideixen a partir de ~0,3; per sota, el filtre elimina deteccions de fora del tauler.](RESULTATS/figures/integracio_filtre_validacio.png)
+
+### La CNN sobre les deteccions
+
+Hem avaluat la CNN sobre les deteccions conservades que tenen una anotació amb IoU ≥ 0,5. Les hem comparat amb els retalls de les **caixes anotades de les mateixes peces**; és una comparació aparellada, en què només canvia la caixa (§3.3):
+
+| Validació | Peces | Accuracy | Macro-F1 | Errors |
+|---|---|---|---|---|
+| Etapa 2: tots els retalls anotats | 6.173 | 0,9913 | 0,9863 | — |
+| Caixes anotades (mateixes peces) | 6.171 | 0,9912 | 0,9863 | 54 |
+| **Caixes del detector** | 6.171 | **0,9901** | **0,9849** | 61 |
+
+- Amb les caixes anotades reproduïm exactament l'etapa 2: el retall i la CNN fan el mateix.
+- **La caixa del detector costa 7 errors** de 6.171. És una diferència petita i amb soroll: 24 peces passen d'encert a error i 17 fan el camí contrari.
+- La causa és la precisió de la caixa:
+  - amb IoU > 0,95 (4.298 peces), l'accuracy és la mateixa amb les dues caixes (0,9958);
+  - amb IoU < 0,8 (9 peces), baixa a 0,56, normalment perquè la caixa talla la peça o hi afegeix la veïna.
+- 59 dels 61 errors són de tipus. Les confusions són les de l'etapa 2: peces negres confoses amb peons (CN → PN, AN → PN, TN → PN), alfil ↔ cavall negre i rei ↔ dama.
+
+![Retalls de la caixa anotada (a dalt) i de la caixa del detector (a baix) per a les parelles amb la IoU més baixa i per a algunes de típiques, amb la classe predita i la probabilitat.](RESULTATS/figures/integracio_retalls_deteccio_vs_anotacio.png)
+
+![Validació: F1 per classe amb les caixes anotades i amb les del detector (mateixes peces), i matriu de confusió de la CNN sobre les deteccions (en color, només els errors).](RESULTATS/figures/integracio_cnn_deteccions_val.png)
+
+### Llindar de dubte del classificador
+
+A l'etapa 2 vam veure, a test, que el 72,8 % dels errors tenien una probabilitat < 0,7. Aquest valor ve de test i no el podem fer servir per triar res. A validació, amb les deteccions, el llindar 0,7 només marcaria el 49,2 % dels errors. Hem tractat la marca «dubtosa» com un detector d'errors i hem triat el llindar amb la F1 més alta (§3.4). El resultat és **p < 0,8**: marca 101 de les 6.171 caselles (1,6 %), conté el 68,9 % dels errors i només el 0,97 % dels encerts.
+
+### Sistema complet a validació
+
+Una detecció és un TP del sistema si té una anotació amb **IoU ≥ 0,5 i la classe (tipus + color) és la mateixa**. Fem servir el mateix protocol que a l'etapa 4: emparellament u a u, voraç per la confiança del detector, i recomptes globals. Una detecció ben col·locada però mal classificada compta com a FP, i la seva anotació com a FN. Amb l'emparellament «per classe» (només entre deteccions i anotacions de la mateixa classe) s'obtenen exactament els mateixos recomptes (§4).
+
+| Validació | TP | FP | FN | P | R | F1 |
+|---|---|---|---|---|---|---|
+| Detector sol (sense mirar la classe) | 6.171 | 3 | 2 | 0,9995 | 0,9997 | 0,9996 |
+| **Sistema complet** | 6.110 | 64 | 63 | **0,9896** | **0,9898** | **0,9897** |
+
+De 63 FN, 61 són de classificació (59 de tipus i 2 de color) i 2 de detecció. De 64 FP, 61 són de classificació i 3 de detecció (caixes mal ajustades). El filtratge no hi afegeix cap error.
+
+## 5.9 Sistema complet: avaluació final a test
+
+Amb els paràmetres de `RESULTATS/integracio/sistema_final.json` (punt de suport f = 0,30, marge de 0,75 caselles, taulers fallats sense filtrar, llindar de dubte 0,8) hem avaluat test **una sola vegada** i no hem canviat res després (`NOTEBOOKS/05_integracio.ipynb` §7).
+
+### El mateix detector sense filtre i amb filtre
+
+| Test · NMS 0,6, llindar 0,37 | TP | FP | FN | P | R | F1 |
+|---|---|---|---|---|---|---|
+| Sense filtre | 7.236 | 5 | 1 | 0,9993 | 0,9999 | **0,9996** |
+| Amb filtre | 7.222 | 4 | 15 | 0,9994 | 0,9979 | **0,9987** |
+
+El filtre treu 15 deteccions:
+
+- **1 FP**: la peça capturada de G091_IMG036, l'únic FP de fora del tauler de l'etapa 4;
+- **14 peces en joc**, de 4 imatges amb el quadrilàter **desplaçat i no marcat** com a fallada:
+  - G087_IMG060: 3;
+  - G099_IMG011 (T20 de la mostra de l'etapa 3): 6, tota la fila del fons;
+  - G099_IMG047: 3;
+  - G099_IMG061: 2.
+
+**A test el filtre empitjora la F1** (de 0,9996 a 0,9987). És el risc que vam anticipar a l'etapa 4 (secció 6.3). Les decisions preses amb validació l'han reduït: amb el punt provisional i el marge de l'etapa 4 quedaven fora 39 peces en joc en 6 imatges; ara en perdem 14. Com a validació, amb un llindar molt baix el filtre sí que ajudaria (F1 de 0,9697 a 0,9836 a 0,001).
+
+### La CNN sobre les deteccions i el sistema complet
+
+| Test | Peces | Accuracy | Macro-F1 | Errors |
+|---|---|---|---|---|
+| Etapa 2: tots els retalls anotats | 7.237 | 0,9842 | 0,9751 | — |
+| Caixes anotades (mateixes peces) | 7.222 | 0,9842 | 0,9750 | 114 |
+| **Caixes del detector** | 7.222 | **0,9841** | **0,9733** | 115 |
+
+| Test | TP | FP | FN | P | R | F1 |
+|---|---|---|---|---|---|---|
+| Detector sol, amb filtre (sense mirar la classe) | 7.222 | 4 | 15 | 0,9994 | 0,9979 | 0,9987 |
+| **Sistema complet** | 7.107 | 119 | 130 | **0,9835** | **0,9820** | **0,9828** |
+
+- La CNN rendeix sobre les deteccions pràcticament igual que sobre les caixes anotades: 1 error més de 7.222.
+- La macro-F1 baixa una mica més (−0,0017) perquè els errors de més cauen en classes amb poques peces.
+- Les classes més febles són les de l'etapa 2:
+  - dama negra, F1 0,922;
+  - cavall negre, 0,949;
+  - rei negre, 0,954;
+  - alfil negre, 0,956.
+- El sistema complet fa **F1 0,9828 a test**, davant 0,9897 a validació. La diferència ve gairebé tota de la CNN: 115 errors de classe a test davant 61 a validació, en un conjunt amb més peces i més peces per imatge. Els filtres aporten 14 FN més.
+- La confusió més freqüent és dama negra → rei negre (16), i 57 dels 115 errors de classe són de la sessió G087, com a l'etapa 2.
 
 # 6. Anàlisi d'errors
 
@@ -1159,7 +1351,68 @@ Per saber quantes capturades **es veuen** a la foto, les hem comptat a ull a les
 4. El filtre sí que és útil si mai **baixem el llindar**: les 205 i 278 deteccions de confiança baixa de fora del tauler entrarien, i el filtre les trauria.
 5. Si volguéssim **comptar les peces capturades** (no ho demana l'enunciat), aquest detector no serviria: caldria anotar-les i tornar a entrenar.
 
-[Pendent · Fase 5.]
+*A l'etapa 5 ho hem confirmat: amb el llindar triat, el filtre treu 0 FP a validació i 1 a test (secció 5.9).*
+
+## 6.4 Sistema complet: fonts d'error i reconstrucció 8 × 8
+
+### D'on vénen els errors
+
+L'enunciat demana distingir els errors de **detecció**, **filtratge**, **classificació** i **casella**. Per a cada anotació no trobada mirem si cap detecció acceptada la cobria (si no, és de detecció), si la cobria una detecció que el filtre ha tret (de filtratge) o si la classe és equivocada (de classificació). Per a cada FP mirem si és un error del detector o una classe equivocada (`CODI/integracio/sistema.py`, `fonts_error`).
+
+| Font | Validació FN | Validació FP | Test FN | Test FP |
+|---|---|---|---|---|
+| Detecció | 2 | 3 | 1 | 4 |
+| Filtratge | 0 | — | 14 | — |
+| Classificació de tipus | 59 | 59 | 113 | 113 |
+| Classificació de color | 2 | 2 | 2 | 2 |
+| **Total** | 63 | 64 | 130 | 119 |
+
+> **Per entendre-ho · propagació d'errors en un sistema per etapes.** Cada etapa rep la sortida de l'anterior i hi afegeix els seus errors, però també n'hereta els de les etapes anteriors. Si el detector no troba una peça, la CNN no la pot classificar. Si el quadrilàter està desplaçat, el filtre pot treure peces correctes i les caselles es desplacen totes. En canvi, un error de la CNN no afecta les etapes anteriors. Per això mesurem cada etapa per separat (el detector sol, la CNN sobre deteccions emparellades) i després el sistema sencer: la diferència entre totes dues mesures diu quant hi afegeix cada pas. Una peça ben trobada però mal classificada compta dues vegades al sistema, com a FP (la peça que diem no hi és) i com a FN (la que hi és no l'hem trobada). Per això P i R baixen gairebé el mateix.
+
+- **La classificació és la font dominant**: 61 de 63 FN a validació i 115 de 130 a test. El detector gairebé no hi suma res, i la caixa del detector tampoc no empitjora gaire la CNN (secció 5.9). El que falla és la mateixa CNN de l'etapa 2, sobretot amb peces negres.
+- **El filtratge** només hi aporta errors quan el quadrilàter està desplaçat i no està marcat: 14 FN a test i cap a validació.
+
+### Errors de casella
+
+Sense anotacions de caselles, els errors de casella no es poden comptar directament. Ho abordem de tres maneres (`NOTEBOOKS/05_integracio.ipynb` §5 i §7.4):
+
+1. **La caixa del detector gairebé no canvia la casella.** Comparem la casella del punt de suport de cada detecció amb la de la seva caixa anotada, amb la mateixa H: és la mateixa a 6.171 de 6.171 parelles de validació i a 7.221 de 7.222 de test. Els dos punts estan a 0,009 caselles de mediana.
+2. **Conflictes.** Només 16 peces de validació i 24 de test es mouen per conflictes, i les causes són tres:
+   - quadrilàters desplaçats, en què una fila de peces cau al marge i en desplaça d'altres (V14, T19, T20…);
+   - caixes errònies del detector que ocupen la casella d'una peça real (G078_IMG001 i G078_IMG007 a validació; T06, G099_IMG007 i G099_IMG009 a test);
+   - taulers marcats com a fallada.
+3. **Matriu de referència.** Per a cada imatge construïm la matriu amb les caixes i les classes **anotades**, el mateix tauler i les mateixes regles, i la comparem casella a casella amb la del sistema. Aquesta comparació mesura el que hi afegeixen el detector, el filtre i la CNN, però **no** els errors del tauler, perquè totes dues matrius comparteixen el mateix quadrilàter.
+
+| | Validació | Test |
+|---|---|---|
+| Matrius idèntiques a la de referència | 266 de 302 (88,1 %) | 224 de 304 (73,7 %) |
+| Caselles iguals | 99,65 % | 99,35 % |
+| Caselles diferents (classe / peça que falta / peça de més) | 68 (63 / 2 / 3) | 126 (119 / 2 / 5) |
+| Caselles diferents marcades com a dubtoses | 67,6 % | 85,7 % |
+| Caselles dubtoses en total | 126 | 308 |
+| Mostra fixa de l'etapa 3: tauler correcte i matriu idèntica | 17 de 20 | 11 de 20 |
+
+L'última fila és la nostra millor estimació de quantes reconstruccions són **del tot correctes**. Combina la valoració visual del tauler (proposta pendent de confirmar) amb la matriu de referència. A test, la marca de dubte p < 0,8 recull el 87,0 % dels errors de classe (100 de 115) i només marca el 2,18 % dels encerts. Revisar l'1,6 % de les caselles permetria corregir gairebé 9 de cada 10 errors de classe.
+
+### Exemples: la reconstrucció es valora visualment
+
+Com que el dataset no té anotacions de caselles, la reconstrucció 8 × 8 **només es pot valorar visualment**: comparem el diagrama amb la vista rectificada i amb la foto. Hem triat els exemples amb criteris fixats (`NOTEBOOKS/05_integracio.ipynb` §6 i §7.6): una imatge bona de la mostra fixa, un tauler ple, la imatge amb més errors de classe, els taulers desplaçats de la mostra de l'etapa 3 i un tauler marcat com a fallada.
+
+![Validació. V12 (bo, 26 peces) i V20 (ple, 32 peces): reconstruccions correctes. G078_IMG011: 7 peces negres mal classificades, 6 d'elles a la fila més propera a la càmera (error de l'etapa 2), 4 d'elles marcades com a dubtoses. Panells: foto amb el quadrilàter (blau), deteccions conservades (verd; taronja si són dubtoses), filtrades (vermell) i punts de suport (groc); vista rectificada; diagrama 8 × 8.](RESULTATS/figures/integracio_exemples_val.png)
+
+![Validació. V14: quadrilàter desplaçat no marcat; les negres apareixen una columna desplaçada i les blanques s'apilen a les dues últimes columnes (error de l'etapa 3, detectat pels avisos). G076_IMG077: tauler marcat com a fallada; només col·loquem 6 de les 16 peces detectades i l'avís invalida la matriu.](RESULTATS/figures/integracio_exemples_val_tauler.png)
+
+![Test. T04 (bo, 24 peces): correcte. T06 (ple): correcte excepte un peó, desplaçat per una caixa errònia del detector en resoldre un conflicte. G087_IMG011: 7 peces negres mal classificades (5 a la fila més propera a la càmera), 5 de les quals marcades com a dubtoses.](RESULTATS/figures/integracio_exemples_test.png)
+
+![Test. T19: quadrilàter desplaçat una fila; la fila 0 queda buida i les blanques s'apilen a les files 6–7. T20: desplaçat dues files; el filtre elimina la fila del fons de les negres (6 peces en joc, en vermell). G099_IMG041: tauler marcat com a fallada, amb avís.](RESULTATS/figures/integracio_exemples_test_tauler.png)
+
+Quina etapa falla a cada exemple:
+
+- **Bons (V12, V20, T04).** Totes les etapes funcionen. Les poques caselles dubtoses són peces correctes amb probabilitat una mica baixa.
+- **Classificació (G078_IMG011, G087_IMG011).** Les dues imatges tenen el mateix patró: la majoria dels errors (6 de 7 i 5 de 7) són peces negres de la fila 7, la més propera a la càmera, vistes molt des de dalt, i es confonen sobretot amb peons. La part que distingeix les peces (la corona, la crinera, la mitra) queda tapada o escorçada. El tauler, les caixes i les caselles són correctes. **Falla l'etapa 2.**
+- **Detecció i conflictes (T06).** Una caixa mal ajustada cau a la casella d'un peó real, i l'assignació mou el peó a la casella veïna. **Error de l'etapa 4 que la regla dels conflictes converteix en un error de casella.** Totes dues caselles queden marcades com a dubtoses.
+- **Tauler desplaçat (V14, T19, T20).** Tota la matriu es desplaça, i a T20 el filtre a més elimina 6 peces en joc. La matriu de V14 és idèntica a la de referència i la de T19 només en difereix en una casella: **l'error només es veu mirant la imatge**. **Falla l'etapa 3.** Els avisos (peces al marge, conflictes) ho assenyalen en els tres casos, però no ho corregeixen.
+- **Tauler marcat com a fallada (G076_IMG077, G099_IMG041).** El sistema sap que la matriu no és fiable i ho diu.
 
 # 7. Conclusions i limitacions
 
@@ -1183,7 +1436,12 @@ Limitacions que ja hem identificat:
 - Validació s'ha fet servir per a l'*early stopping* i per triar la NMS i el llindar del detector. Les xifres de validació poden ser optimistes; les de referència són les de test (secció 5.7).
 - Les mètriques del detector són a prop del sostre (6 errors a test). No permeten distingir configuracions properes: el desempat entre NMS 0,5 i 0,6 és una decisió nostra, no una conclusió de les dades (secció 5.6).
 - El detector ignora les peces capturades perquè a train mai no tenien caixa. Si calgués comptar-les, caldria anotar-les i reentrenar. El recompte visual de les capturades és una proposta pendent de confirmar (secció 6.3).
-- El punt de suport de les peces és aproximat (el centre del costat de baix de la caixa) i depèn del quadrilàter de l'etapa 3. Quan aquest està desplaçat, peces en joc queden «fora» del tauler (10 a validació i 39 a test) (secció 6.3).
+- El punt de suport (y + h − 0,30·w) és una aproximació geomètrica triada sense anotacions de caselles, a partir de la distància al centre de la casella. Suposa que la base de la peça és tan ampla com la caixa i que l'elevació de la càmera és semblant a totes les fotos (secció 5.8).
+- El filtratge espacial depèn del quadrilàter de l'etapa 3. A test elimina 1 FP però perd 14 peces en joc de 4 taulers desplaçats que l'etapa 3 no havia marcat, i empitjora la F1 del detector (de 0,9996 a 0,9987). La política per als taulers fallats es va decidir amb una sola imatge de validació (secció 5.9).
+- L'assignació de caselles no té en compte la confiança del detector: una caixa errònia pot fer que es mogui una peça real (T06, G078_IMG001). Ho hem vist en analitzar els conflictes després d'avaluar test, i no ho hem canviat; una millora seria donar prioritat a la detecció més segura (secció 6.4).
+- La reconstrucció 8 × 8 només es pot valorar visualment, perquè el dataset no té anotacions de caselles. La matriu de referència (construïda amb les anotacions) no detecta els errors del tauler, i l'estimació de reconstruccions del tot correctes (17 de 20 a validació, 11 de 20 a test) depèn de la valoració visual pendent de confirmar (secció 6.4).
+- No identifiquem el costat de les blanques ni l'orientació del tauler: les files i les columnes són les de la vista rectificada, no la notació a1–h8 (secció 4.4).
+- Els avisos (tauler fallat, peces al marge, conflictes) assenyalen els taulers desplaçats que hem vist, però no els corregeixen (secció 6.4).
 
 [Pendent · Fase 6: conclusions finals.]
 
@@ -1205,6 +1463,7 @@ Limitacions que ja hem identificat:
 - **Detector, pesos inicials**: `yolo11s.pt` (Ultralytics, preentrenat a COCO), https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11s.pt, SHA-256 `85a76fe86dd8afe384648546b56a7a78580c7cb7b404fc595f97969322d502d5`.
 - **Detector, entrenament**: `NOTEBOOKS/04_deteccio_colab.ipynb` a Google Colab (Tesla T4, ultralytics 8.4.239, torch 2.14.1+cu130), executat al disc local de Colab. Els resultats són a `RESULTATS/deteccio/entrenament/`: `args.yaml` amb tots els arguments, `results.csv` amb l'historial, `resum_entrenament.json` i `metriques_val_ultralytics.json`. Els pesos finals, `best.pt` (18,4 MB), no es pugen a git.
 - **Detector, avaluació**: `CODI/deteccio/inferencia.py` (predicció en CPU i retorn a l'original), `metriques.py` (emparellament u a u, P, R, F1 i AP@0,5), `analisi.py` (punt de suport i posició respecte del tauler) i `figures.py`. Deteccions en memòria cau a `RESULTATS/deteccio/deteccions/`. La configuració final és a `RESULTATS/deteccio/detector_final.json` (NMS 0,6, llindar 0,37), i a `RESULTATS/deteccio/deteccions_val_test.csv` hi ha totes les deteccions de val i test per a l'etapa 5. El recompte visual de capturades és a `RESULTATS/deteccio/capturades_visibles_mostres.csv`.
+- **Integració**: `CODI/integracio/` amb `suport.py` (punt de suport), `filtratge.py` (filtre espacial), `sistema.py` (classificació de les deteccions, avaluació del sistema i fonts d'error), `caselles.py` (assignació, dubtes i matriu), `integrar.py` (`SistemaEscacs` i `analitzar_tauler`) i `figures.py`. Els paràmetres finals són a `RESULTATS/integracio/sistema_final.json`, les classificacions de les deteccions a `classificacio_deteccions.csv` (memòria cau), les peces amb la seva casella a `peces_val_test.csv` i els resultats de test a `resultats_sistema.json`. Exemple: `from CODI.integracio.integrar import analitzar_tauler; matriu, figura = analitzar_tauler("DATASET/.../foto.jpg")`.
 - **Entorn**: Python 3.12, PyTorch per a CPU; versions exactes a `requirements.txt` (ultralytics 8.4.239 per a la inferència local, la mateixa versió que a Colab).
 
 [Pendent: repartiment de la feina i citacions de codi i models.]
@@ -1226,7 +1485,7 @@ Limitacions que ja hem identificat:
 - **Padding (marges) o letterbox**: omplir amb un color neutre l'espai que sobra en portar una imatge a una mida de destí sense deformar-la.
 - **Orientació EXIF**: etiqueta de metadades que indica com s'ha de girar una foto per mostrar-la; unes biblioteques l'apliquen en llegir i d'altres no.
 - **Registre de la transformació**: els paràmetres (escala i marges) que permeten portar coordenades de la imatge reduïda a l'original i al revés.
-- **Punt de suport**: punt de la base d'una peça (no el centre de la caixa) que farem servir per decidir en quina casella és.
+- **Punt de suport**: punt on la peça toca el tauler, aproximat pel centre de la base, (x + w/2, y + h − 0,30·w); és el que fem servir per decidir si la peça és sobre el tauler i a quina casella és.
 - **Retall**: imatge petita i quadrada que conté una sola peça, extreta de la foto original a partir de la seva caixa.
 - **INTER_AREA**: mètode de reducció d'imatges que fa la mitjana dels píxels originals que cauen dins de cada píxel nou; evita l'*aliasing*.
 - **Normalització per canal**: restar a cada canal de color la seva mitjana i dividir-lo per la seva desviació estàndard (calculades amb train).
@@ -1294,7 +1553,18 @@ Limitacions que ja hem identificat:
 - **AdamW**: variant d'Adam amb el decaïment dels pesos separat de l'actualització del gradient.
 - **AMP (precisió mixta)**: entrenar amb nombres de 16 bits on es pot, per anar més de pressa i gastar menys memòria a la GPU.
 - **Peça capturada**: peça que ja no és en joc i queda al costat del tauler; al dataset no està anotada.
-- **Punt de suport aproximat**: punt mig del costat de baix de la caixa d'una peça, que fem servir com a punt on la peça toca el tauler.
+- **Punt de suport aproximat (etapa 4)**: punt mig del costat de baix de la caixa (f = 0); a l'etapa 5 l'hem substituït pel punt de suport amb f = 0,30.
+- **Filtratge espacial**: conservar només les deteccions amb el punt de suport dins del tauler (ampliat amb un marge), sense mirar la imatge.
+- **Marge del filtre**: distància, en caselles, que ampliem el tauler per cada costat abans de filtrar (aquí, 0,75).
+- **Tauler marcat com a fallada**: imatge en què la semblança amb el damer del quadrilàter és inferior a 0,30; no la filtrem i n'invalidem la matriu amb un avís.
+- **Casella natural**: casella on cau el punt de suport rectificat, ⌊v / 64⌋ i ⌊u / 64⌋.
+- **Conflicte de casella**: dues o més peces amb la mateixa casella natural.
+- **Algorisme hongarès (assignació òptima)**: mètode que assigna cada peça a una casella diferent minimitzant la suma de costos (aquí, distàncies² al centre de la casella).
+- **Casella dubtosa**: casella amb probabilitat del classificador < 0,8, amb el punt a menys de 0,1 caselles d'una frontera o amb una peça moguda per un conflicte.
+- **Matriu de referència**: matriu 8 × 8 construïda amb les caixes i les classes anotades, el mateix tauler i les mateixes regles; serveix per mesurar els errors del detector, del filtre i de la CNN, però no els del tauler.
+- **TP del sistema**: detecció amb IoU ≥ 0,5 amb una anotació i amb la mateixa classe (tipus i color).
+- **Propagació d'errors**: un error d'una etapa arriba a les següents (una peça no detectada no es pot classificar; un tauler desplaçat desplaça totes les caselles).
+- **Comparació aparellada**: comparar dues variants sobre els mateixos elements (aquí, les mateixes peces amb la caixa anotada i amb la del detector), de manera que només canvia una cosa.
 
 # Annex B. Preguntes per preparar la revisió
 
@@ -1476,6 +1746,42 @@ Preguntes que ens pot fer el professor i com les respondríem.
 
 **El detector troba les peces capturades?** Pràcticament mai. A les mostres de 40 imatges hem comptat (proposta pendent de confirmar) 228 capturades visibles, i cap no té una detecció per sobre del llindar. A tot val i test només n'hi ha una. Com que a train mai no tenien caixa, la xarxa ha après que són fons.
 
-**Llavors, el filtre espacial de l'etapa 5 serveix per a res?** Elimina molt pocs FP, però el risc és que tregui peces en joc quan el tauler està mal localitzat (10 a val i 39 a test). Ho decidirem a l'etapa 5 amb validació. Serà útil si es baixa el llindar, perquè hi ha unes 200 deteccions de confiança baixa fora del tauler a cada partició.
+**Llavors, el filtre espacial de l'etapa 5 serveix per a res?** Elimina molt pocs FP, però el risc és que tregui peces en joc quan el tauler està mal localitzat (10 a val i 39 a test). Ho decidirem a l'etapa 5 amb validació. Serà útil si es baixa el llindar, perquè hi ha unes 200 deteccions de confiança baixa fora del tauler a cada partició. *(Decidit a l'etapa 5: vegeu les preguntes de la fase 5 i la secció 5.8.)*
 
 **Les mètriques no són massa bones per ser certes?** Les hem comprovat de tres maneres. Les caixes coincideixen amb les anotacions sobre la foto original (IoU mediana 0,963). Si oblidem desfer la reducció, no s'emparella cap detecció. I el nostre codi reprodueix l'avaluador d'Ultralytics. Test no es va fer servir mai a Colab. El problema és fàcil per a un detector preentrenat: peces grans, fons de taula i una sola classe. Ja a l'època 1, mAP50 = 0,999.
+
+### Preguntes sobre la fase 5 (integració)
+
+**Quant millora el punt de suport respecte del centre de la caixa?** Molt. El centre de la caixa cau damunt del cos de la peça, sovint a la casella del darrere. Amb les caixes anotades de validació, el centre és de mitjana a 0,450 caselles del centre de la seva casella i provoca 447 conflictes. El punt de suport triat és a 0,143 i en provoca 9.
+
+**D'on surt la fórmula y + h − 0,3·w?** La base és un disc que, vist de biaix, és una el·lipse. El costat de baix de la caixa toca la vora de davant de l'el·lipse; el centre del disc queda r·sin θ més amunt, amb r ≈ w/2. Hem provat f de 0 a 0,5 i hem triat amb validació la que deixa el punt més a prop del centre de les caselles: 0,30, que correspon a una elevació d'uns 37°. A f = 0,30 el biaix vertical és pràcticament zero.
+
+**Com sabeu que el punt de suport és bo si no hi ha anotacions de caselles?** Fem servir dues propietats que ha de complir qualsevol punt bo: les peces es col·loquen al mig de les caselles, i dues peces no poden ser a la mateixa casella. Mesurem la distància al centre i els conflictes amb les caixes anotades, i ho comprovem visualment a la vista rectificada.
+
+**Què heu comparat exactament per al filtratge?** El mateix detector, amb els mateixos pesos, la mateixa NMS (0,6), el mateix llindar (0,37) i les mateixes deteccions, sense filtre i amb filtre. Només canvia si la detecció es conserva. A validació donen exactament el mateix (F1 0,9996). A test, el filtre treu 1 FP (una peça capturada) i 14 peces en joc de 4 taulers desplaçats, i la F1 baixa de 0,9996 a 0,9987.
+
+**Llavors, per què filtreu?** Perquè l'enunciat ho demana i perquè, si el detector deixés passar més coses de fora del tauler, el filtre seria necessari: a validació, amb un llindar de 0,001, la F1 passa de 0,9724 a 0,9871. Amb el nostre detector, que ja ignora les capturades, el filtre gairebé no té feina. A validació, filtrar amb un marge de 0,75 caselles empatava amb no filtrar; el desempat a favor de filtrar és una decisió nostra, presa abans de mirar test.
+
+**Per què un marge de 0,75 caselles?** Amb marges més petits, a validació perdíem peces en joc de V14, que té el quadrilàter desplaçat i les peces a unes 0,66 caselles de la vora. 0,75 és el marge més petit que no en perd cap. Les deteccions de fora del tauler que sí que volem treure (peces capturades) són molt més lluny: a 4,3 caselles de mediana.
+
+**Què feu quan el tauler està marcat com a fallada?** No el fem servir per filtrar: conservem totes les deteccions d'aquella foto, perquè el quadrilàter no és fiable. Construïm la matriu igualment, però amb un avís que la invalida. Ho hem decidit amb validació, però a validació només hi ha una imatge fallada, de manera que l'evidència és feble.
+
+**Per què retalleu de la foto original i no de la vista rectificada?** Perquè la homografia només és correcta per als punts del pla del tauler. Les peces surten del pla i a la vista rectificada queden estirades i deformades. A més, la CNN s'ha entrenat amb retalls de la foto original; per això hem fet servir la mateixa funció de retall que a l'etapa 2.
+
+**La CNN funciona igual amb les caixes del detector?** Gairebé. A test, sobre les mateixes 7.222 peces, fa 115 errors amb les caixes del detector i 114 amb les anotades (accuracy 0,9841 davant 0,9842). Les caixes del detector només perjudiquen quan són poc precises: amb IoU < 0,8, l'accuracy de validació baixa a 0,56, però només hi ha 9 casos.
+
+**Per què no combineu la confiança del detector i la probabilitat del classificador?** Perquè responen preguntes diferents: si hi ha una peça, i quina peça és. Separades, sabem quina etapa dubta. La confiança del detector decideix si acceptem la detecció (llindar 0,37), i la probabilitat del classificador decideix si la casella és dubtosa (p < 0,8).
+
+**Com heu triat el llindar de 0,8 per marcar caselles dubtoses?** Amb validació. Hem considerat la marca un detector d'errors i hem triat el llindar amb la F1 més alta. El 0,7 de l'etapa 2 venia de test i no el podíem fer servir per triar. A test, el llindar de 0,8 marca el 87 % dels errors de classe i el 2,2 % dels encerts.
+
+**Quins resultats té el sistema complet?** Amb IoU ≥ 0,5 i tipus + color correctes: validació P 0,9896, R 0,9898, F1 0,9897; test P 0,9835, R 0,9820, F1 0,9828. A test, de 130 peces no trobades, 115 són errors de classificació, 14 del filtre i 1 del detector.
+
+**On s'equivoca més el sistema?** La CNN, amb peces negres: dama ↔ rei, i cavall, alfil i torre confosos amb peons. Sovint són les peces negres de la fila més propera a la càmera, vistes des de dalt. L'error més greu, però, és el del tauler: si el quadrilàter es desplaça, tota la matriu es desplaça, i el filtre pot eliminar una fila de peces correctes.
+
+**Com resoleu dues peces a la mateixa casella?** Amb una assignació òptima de totes les peces de la foto (algorisme hongarès): cada peça a una casella diferent, minimitzant la suma de distàncies² al centre de les caselles. Sense conflictes, cada peça queda a la seva casella; amb un conflicte, es mou a una casella veïna la que té el punt més a prop de la frontera. La peça moguda queda marcada com a dubtosa.
+
+**Aquesta regla de conflictes té algun problema?** Sí. No té en compte la confiança del detector: si una caixa errònia cau a la casella d'una peça real, pot fer que es mogui la peça real (T06, G078_IMG001). Seria millor que la detecció més segura conservés la casella. Ho vam veure analitzant els conflictes després d'avaluar test i, per no ajustar res després de mirar test, no ho hem canviat.
+
+**Com sabeu si la matriu 8 × 8 és correcta?** Només visualment, perquè no hi ha anotacions de caselles. Com a ajuda, la comparem amb una matriu de referència construïda amb les caixes i les classes anotades i el mateix tauler. És idèntica en el 88,1 % de les imatges de validació i el 73,7 % de les de test. Aquesta comparació no veu els errors del tauler: V14 té la matriu idèntica a la de referència i, tanmateix, està desplaçada. A les mostres fixes estimem 17 de 20 (validació) i 11 de 20 (test) reconstruccions del tot correctes.
+
+**Com es fa servir el sistema amb una foto nova?** `analitzar_tauler(ruta)` a `CODI/integracio/integrar.py`. Localitza el tauler, detecta, filtra, classifica i assigna caselles, i retorna la matriu i la figura. Triga ≈ 1 s per imatge en CPU, a més de la càrrega inicial dels models.

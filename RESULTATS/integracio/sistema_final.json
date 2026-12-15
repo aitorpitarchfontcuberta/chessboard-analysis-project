@@ -1,0 +1,15 @@
+{
+ "llindar_detector": 0.37,
+ "iou_nms": 0.6,
+ "fraccio_suport": 0.3,
+ "marge_filtre": 0.75,
+ "politica_fallada": "no_filtrar",
+ "banda_frontera": 0.1,
+ "llindar_dubte_classe": 0.8,
+ "origen": {
+  "font": "NOTEBOOKS/05_integracio.ipynb §1–5 (només validació)",
+  "detector": "RESULTATS\\deteccio\\detector_final.json",
+  "classificador": "RESULTATS\\models\\classificador_final",
+  "tauler": "RESULTATS\\tauler\\cantonades_val_test.csv"
+ }
+}

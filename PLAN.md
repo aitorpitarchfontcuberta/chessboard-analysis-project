@@ -15,7 +15,7 @@ cumpliendo **todos** sus criterios de aceptación, actualizando el informe y mar
 | R | Preparar la revisión intermedia | Hecha |
 | 3 | Etapa 3: localización y rectificación del tablero | Hecha (valoración visual pendiente de confirmar por Aitor y Miquel) |
 | 4 | Etapa 4: detector de piezas (Colab) | Hecha (recuento visual de capturadas pendiente de confirmar por Aitor y Miquel) |
-| 5 | Etapa 5: integración y matriz 8×8 | Pendiente |
+| 5 | Etapa 5: integración y matriz 8×8 | Hecha (reconstrucción 8×8 valorada solo visualmente; valoración visual de la etapa 3 pendiente de confirmar) |
 | 6 | Informe final y preparación del oral | Pendiente |
 
 ## Reglas comunes a todas las fases
@@ -209,12 +209,26 @@ Notebooks: `04_deteccio_colab.ipynb` (entrenamiento, se ejecuta en **Google Cola
 
 Notebook `05_integracio.ipynb` · código `CODI/integracio/`.
 
-- [ ] Punto de apoyo por detección y filtrado por el cuadrilátero; mismo detector con y sin filtrado (P, R, F1).
-- [ ] Recortes del original con el procedimiento de la etapa 2 y clasificación (confianzas separadas).
-- [ ] Asignación a casillas con la homografía; criterio para conflictos y fronteras.
-- [ ] Matriz 8×8 (filas 0–7 de arriba abajo, columnas 0–7 de izquierda a derecha) con ejemplos visuales.
-- [ ] Sistema completo: P, R, F1 con IoU ≥ 0,5 y tipo + color correctos; propagación de errores entre etapas.
-- [ ] Informe: 4.4, 5, 6 y esquema del sistema en la sección 1.
+- [x] Punto de apoyo por detección y filtrado por el cuadrilátero; mismo detector con y sin filtrado (P, R, F1).
+  *Hecho (2026-12-15): punto (x + w/2, y + h − 0,30·w) elegido en val (distancia al centro de casilla 0,143 frente a 0,450
+  del centro de la caja; 9 conflictos frente a 447). Filtro: margen 0,75 casillas, tableros fallados sin filtrar (val).
+  Val sin/con filtro: F1 0,9996 / 0,9996 (0 cambios). Test: 0,9996 → 0,9987 (1 FP eliminado, 14 TP perdidos en 4
+  tableros desplazados no marcados).*
+- [x] Recortes del original con el procedimiento de la etapa 2 y clasificación (confianzas separadas).
+  *Hecho: CNN sobre detecciones emparejadas: val acc 0,9901 / macro-F1 0,9849 (cajas anotadas 0,9912 / 0,9863);
+  test 0,9841 / 0,9733 (anotadas 0,9842 / 0,9750). Umbral de duda p < 0,8 elegido en val.*
+- [x] Asignación a casillas con la homografía; criterio para conflictos y fronteras.
+  *Hecho: casilla natural + asignación húngara (solo a casillas vecinas) en conflictos; banda de frontera 0,1 casillas;
+  avisos por tablero fallado, piezas en el margen y conflictos. Limitación vista después de test (no cambiada): el
+  húngaro ignora la confianza del detector y un FP puede desplazar una pieza real.*
+- [x] Matriz 8×8 (filas 0–7 de arriba abajo, columnas 0–7 de izquierda a derecha) con ejemplos visuales.
+  *Hecho: matrices idénticas a la de referencia 88,1 % val / 73,7 % test; muestra fija: 17/20 val y 11/20 test
+  probablemente correctas. `analitzar_tauler(ruta)` ≈ 1 s/imagen en CPU.*
+- [x] Sistema completo: P, R, F1 con IoU ≥ 0,5 y tipo + color correctos; propagación de errores entre etapas.
+  *Hecho: val P 0,9896 / R 0,9898 / F1 0,9897; test P 0,9835 / R 0,9820 / F1 0,9828. Test FN: 115 clasificación,
+  14 filtrado, 1 detección.*
+- [x] Informe: 4.4, 5, 6 y esquema del sistema en la sección 1. *Hecho: 4.4, 5.8, 5.9, 6.4, §1, §7, §8, anexos A y B;
+  docx regenerado; notebook exportado a `INFORME/05_integracio.html`.*
 
 ## Fase 6 — Informe final y oral
 

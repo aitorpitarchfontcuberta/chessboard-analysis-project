@@ -1,0 +1,108 @@
+{
+ "font": "NOTEBOOKS/05_integracio.ipynb §2–7",
+ "parametres": {
+  "llindar_detector": 0.37,
+  "iou_nms": 0.6,
+  "fraccio_suport": 0.3,
+  "marge_filtre": 0.75,
+  "politica_fallada": "no_filtrar",
+  "banda_frontera": 0.1,
+  "llindar_dubte_classe": 0.8,
+  "origen": {
+   "font": "NOTEBOOKS/05_integracio.ipynb §1–5 (només validació)",
+   "detector": "RESULTATS\\deteccio\\detector_final.json",
+   "classificador": "RESULTATS\\models\\classificador_final",
+   "tauler": "RESULTATS\\tauler\\cantonades_val_test.csv"
+  }
+ },
+ "validacio": {
+  "detector_sense_filtre": {
+   "TP": 6171,
+   "FP": 3,
+   "FN": 2,
+   "P": 0.999514,
+   "R": 0.999676,
+   "F1": 0.999595
+  },
+  "detector_amb_filtre": {
+   "TP": 6171,
+   "FP": 3,
+   "FN": 2,
+   "P": 0.999514,
+   "R": 0.999676,
+   "F1": 0.999595
+  },
+  "cnn_deteccions": {
+   "n": 6171.0,
+   "accuracy": 0.990115,
+   "macro-F1": 0.984864,
+   "errors": 61.0
+  },
+  "sistema": {
+   "TP": 6110,
+   "FP": 64,
+   "FN": 63,
+   "P": 0.989634,
+   "R": 0.989794,
+   "F1": 0.989714
+  },
+  "fonts_FN": {
+   "classificació (tipus)": 59,
+   "detecció": 2,
+   "classificació (color)": 2
+  },
+  "fonts_FP": {
+   "classificació (tipus)": 59,
+   "detecció (mal_localitzada)": 3,
+   "classificació (color)": 2
+  },
+  "matrius_identiques": 266,
+  "imatges": 302
+ },
+ "test": {
+  "detector_sense_filtre": {
+   "TP": 7236.0,
+   "FP": 5.0,
+   "FN": 1.0,
+   "P": 0.999309,
+   "R": 0.999862,
+   "F1": 0.999586
+  },
+  "detector_amb_filtre": {
+   "TP": 7222.0,
+   "FP": 4.0,
+   "FN": 15.0,
+   "P": 0.999446,
+   "R": 0.997927,
+   "F1": 0.998686
+  },
+  "cnn_deteccions": {
+   "n": 7222.0,
+   "accuracy": 0.984076,
+   "macro-F1": 0.973304,
+   "errors": 115.0
+  },
+  "sistema": {
+   "TP": 7107,
+   "FP": 119,
+   "FN": 130,
+   "P": 0.983532,
+   "R": 0.982037,
+   "F1": 0.982784
+  },
+  "fonts_FN": {
+   "classificació (tipus)": 113,
+   "filtratge": 14,
+   "classificació (color)": 2,
+   "detecció": 1
+  },
+  "fonts_FP": {
+   "classificació (tipus)": 113,
+   "detecció (mal_localitzada)": 3,
+   "classificació (color)": 2,
+   "detecció (duplicat)": 1
+  },
+  "matrius_identiques": 224,
+  "imatges": 304
+ }
+}

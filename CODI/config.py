@@ -49,3 +49,8 @@ DETECTOR_PESOS = ENTRENAMENT_DETECTOR / "best.pt"          # pesos finals (YOLO1
 DETECCIONS = DETECCIO / "deteccions"                       # memòria cau de les deteccions (coordenades ORIGINALS)
 DETECTOR_FINAL = DETECCIO / "detector_final.json"          # configuració triada amb validació (llindar, IoU NMS)
 DETECCIONS_VAL_TEST = DETECCIO / "deteccions_val_test.csv" # deteccions finals de val i test per a l'etapa 5
+
+# Fase 5: integració (CODI/integracio/). Encadena el tauler (etapa 3), les deteccions (etapa 4) i la CNN (etapa 2).
+INTEGRACIO = RESULTATS / "integracio"
+CLASSIFICACIO_DETECCIONS = INTEGRACIO / "classificacio_deteccions.csv"  # CNN sobre les deteccions acceptades (val+test)
+SISTEMA_FINAL = INTEGRACIO / "sistema_final.json"   # paràmetres de la integració triats amb validació
