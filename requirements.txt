@@ -17,5 +17,6 @@ jupyterlab==4.6.4
 ipykernel==7.4.0
 ipywidgets==8.1.9
 python-docx==1.2.0   # generació de INFORME/informe.docx
+ultralytics==8.4.239  # detector YOLO11s (etapa 4): inferència en CPU; l'entrenament es fa a Colab amb la mateixa versió
 # Només Windows: runtime de Visual C++ (cal copiar les DLL a torch/lib, veure README.md)
 msvc-runtime; sys_platform == "win32"

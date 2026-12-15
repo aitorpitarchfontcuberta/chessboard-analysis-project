@@ -32,7 +32,8 @@ El treball pràctic es fa en uns notebooks de Jupyter, un per etapa, que contene
 | `NOTEBOOKS/01_preparacio_dades.ipynb` | Etapa 1: lectura del dataset, mapatge d'etiquetes, exploració, particions i verificació de coordenades |
 | `NOTEBOOKS/02_classificacio_peces.ipynb` | Etapa 2: CNN de classificació de peces |
 | `NOTEBOOKS/03_localitzacio_tauler.ipynb` | Etapa 3: localització i rectificació del tauler (configuració inicial, variant, perfils i Fourier, valoració visual i localitzador per a l'etapa 5) |
-| `NOTEBOOKS/04_deteccio_peces.ipynb` | Etapa 4: detector de peces (pendent) |
+| `NOTEBOOKS/04_deteccio_colab.ipynb` | Etapa 4: exportació i entrenament del detector a Google Colab (registre de l'entrenament, executat amb GPU) |
+| `NOTEBOOKS/04_deteccio_peces.ipynb` | Etapa 4: avaluació del detector en local (inferència, mètriques pròpies, tria del llindar i de la NMS, test, errors i peces capturades) |
 | `NOTEBOOKS/05_integracio.ipynb` | Etapa 5: integració i matriu 8 × 8 (pendent) |
 
 El codi reutilitzable que criden els notebooks és a la carpeta `CODI/` (un subpaquet per etapa) i els resultats que es conserven (partició, figures, models) són a `RESULTATS/`.
@@ -48,7 +49,7 @@ El codi reutilitzable que criden els notebooks és a la carpeta `CODI/` (un subp
 | 2 | Classificació (CNN) | Fet: retalls, CNN base, protocol estable (taxa en cosinus), 5 modificacions comparades amb 2 llavors, 64 px, test (macro-F1 0,9751), anàlisi d'errors i classificador final desat | 02 |
 | R | Revisió intermèdia | Fet: guia per a la revisió (secció següent), notebooks 01 i 02 reexecutats sense errors | — |
 | 3 | Localització del tauler | Fet: configuració inicial (Hough + regularitat 1D) i variant (tria per semblança amb un damer), perfils i Fourier, valoració visual de 20 imatges de validació (inicial 4 / 7 / 9, variant 19 / 0 / 1 correctes / parcials / incorrectes) i de 20 de test amb la variant (18 / 1 / 1); cantonades de totes les imatges de validació i test desades per a l'etapa 5. Valoració visual pendent de confirmar per tots dos | 03 |
-| 4 | Detecció de peces | Pendent | 04 |
+| 4 | Detecció de peces | Fet: YOLO11s preentrenat a COCO ajustat a Colab (1024 px, aturat a l'època 29, millor 19); NMS 0,6 i llindar 0,37 triats a validació; test P 0,9993, R 0,9999, F1 0,9996; el detector ignora les peces capturades; deteccions desades per a l'etapa 5. Recompte visual de capturades pendent de confirmar per tots dos | 04 |
 | 5 | Integració i 8 × 8 | Pendent | 05 |
 
 [[SALT]]
@@ -393,9 +394,7 @@ A 640 × 640 i a 640 × 480 les caixes s'ajusten a les peces igual que a l'origi
 |---|---|---|
 | 2 · Classificador | retalls de **64 × 64 px** des de l'original | amb el protocol estable i 2 llavors, 96 px no millora la macro-F1 de validació (−0,0029 i −0,0044) i costa 2,4 vegades més per època (133 s davant 56 s) i 2,25 vegades més memòria (784 MB davant 348 MB de retalls de train); a 64 px la peça encara ocupa uns 53 px (secció 5.2) |
 | 3 · Localització del tauler | còpia de **640 × 640 px** per trobar les línies; cantonades i homografia a l'**original**; vista rectificada de 512 × 512 | les línies del tauler fan centenars de píxels fins i tot a 640 px (a V08, la vora superior de la quadrícula en fa 317, uns 40 per casella), i la configuració inicial triga 1,06 s per imatge i la variant, uns 2 s (secció 4.2). Les cantonades es porten a l'original amb la `Transformacio` i la homografia es calcula allà, de manera que la reducció no limita la precisió de la vista rectificada més enllà de l'error de la línia a 640 px (≈ 5 px a l'original per píxel). No hem comparat altres resolucions: el temps ja era acceptable i els errors de la configuració inicial no venien de línies mal detectades sinó de la tria |
-| 4 · Detector | — | pendent de la fase 4 |
-
-[Pendent · Fase 4: resolució triada a l'etapa 4 i la seva justificació (temps, memòria i pèrdua de detall).]
+| 4 · Detector | imatges de **1024 × 1024 px** (fotos quadrades reduïdes, sense marges); prediccions tornades a l'original | a 640 px la peça mediana fa 26 px d'amplada i la mínima, 15; a 1024, 42 i 24 px. Amb peces juntes i IoU ≥ 0,5, un error de 2 px pesa menys a 1024 (IoU 0,859 davant 0,786 per a la peça mediana). Cost: 2,6 vegades més píxels, ≈ 59 s per època i uns 10 GB de memòria en una T4, i 0,46 s per imatge en CPU. No hem comparat les dues resolucions amb dos entrenaments (secció 4.3) |
 
 # 4. Mètodes
 
@@ -698,7 +697,97 @@ L'objecte retornat sap rectificar la foto i portar punts de la foto a casella (f
 
 ## 4.3 Detector de peces
 
-[Pendent · Fase 4.]
+L'etapa 4 busca **totes les peces de la foto sense dir-ne el tipus ni el color**: un detector d'una sola classe «peça» que torna caixes amb una confiança. Hem fet servir un detector YOLO preentrenat, l'hem ajustat al nostre dataset a Google Colab (amb GPU) i l'hem avaluat en local amb codi propi. L'entrenament és a `NOTEBOOKS/04_deteccio_colab.ipynb` i l'avaluació, a `NOTEBOOKS/04_deteccio_peces.ipynb`.
+
+### Exportació de les dades
+
+`CODI/deteccio/exportar_yolo.py` parteix del **mateix manifest** que la resta del projecte:
+
+- Totes les caixes COCO es reassignen a la classe 0 «peca». Cada imatge té un fitxer `.txt` amb una línia per peça, `0 cx cy w h`, amb el centre i la mida normalitzats per la mida de la imatge (valors entre 0 i 1).
+- Les fotos, totes quadrades (3024 o 3072 px), es redueixen a **1024 × 1024** amb la mateixa funció de l'etapa 1. Com que ja són quadrades, **no cal padding** (el marge val 0 a les 2.077 imatges).
+- La transformació de cada imatge (escala i marges) es desa a `RESULTATS/deteccio/transformacions_yolo.json`, per tornar les prediccions a la foto original abans d'avaluar.
+- Hem comprovat l'anada i la tornada: etiqueta YOLO → caixa a l'original → comparació amb la caixa COCO. L'error màxim és de 0,0023 px i cap caixa s'ha hagut de retallar als límits de la imatge (`RESULTATS/deteccio/resum_exportacio_yolo.json`). El carregador d'Ultralytics llegeix les 1.471 imatges de train (29.732 caixes) i les 302 de val (6.173) sense cap fitxer corrupte.
+- Al zip que hem pujat a Colab només hi ha train i val. **Test no hi és**: s'ha exportat en local i no s'ha pogut fer servir mai durant l'entrenament.
+
+![Verificació de l'exportació: a dalt, imatge exportada de 1024 × 1024 amb les etiquetes YOLO llegides del fitxer; a baix, foto original amb les mateixes etiquetes tornades a l'original (verd) sobre les caixes COCO (vermell discontinu).](RESULTATS/figures/deteccio_verificacio_exportacio_yolo.png)
+
+### Resolució d'entrada: 1024 × 1024
+
+L'enunciat proposa una amplada entre 512 i 1024 px. A partir de les caixes anotades hem calculat la mida que tindria una peça a cada resolució (`RESULTATS/deteccio/resum_exportacio_yolo.json`):
+
+| Mida d'entrada | Amplada mediana | Percentil 5 | Mínima | IoU d'una caixa desplaçada 2 px en x i en y |
+|---|---|---|---|---|
+| 640 | 26,2 px | 20,3 px | 14,8 px | 0,786 |
+| 1024 | 42,0 px | 32,5 px | 23,7 px | 0,859 |
+
+A 640 px una peça encara es veu, però les peces estan molt juntes (fins a 32 per foto, sovint tocant-se) i la mètrica exigeix IoU ≥ 0,5: un error de 2 px és el 8 % de l'amplada d'una peça a 640 i el 5 % a 1024. A més, l'etapa 5 necessitarà el punt de suport de cada peça, que és més precís com més píxels té la caixa. El preu és el temps: 1024 té 2,6 vegades més píxels que 640. Per compensar-ho hem triat un model petit. No hem comparat les dues resolucions amb un entrenament: cada entrenament és una sessió de Colab, i la resolució més alta ja ha cabut amb escreix en el temps previst.
+
+### Model i pesos inicials
+
+- **YOLO11s** d'Ultralytics (9,46 milions de paràmetres, 21,8 GFLOPs a 640 px), amb pesos **preentrenats a COCO** (80 classes d'objectes quotidians). El fitxer és `yolo11s.pt` del repositori oficial d'Ultralytics (https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11s.pt), amb empremta SHA-256 `85a76fe86dd8afe384648546b56a7a78580c7cb7b404fc595f97969322d502d5`. Abans d'entrenar hem comprovat que el model té les 80 classes de COCO: **no ha vist mai el nostre dataset** (`NOTEBOOKS/04_deteccio_colab.ipynb` §5).
+- En adaptar-lo a una classe, Ultralytics substitueix el cap de classificació de 80 classes per un d'1 classe: es transfereixen 493 dels 499 tensors de pesos, i els 6 restants (els que depenen del nombre de classes) comencen a l'atzar.
+- Hem triat **YOLO11 i no YOLO26** (la família més nova de la mateixa versió) perquè YOLO26 està pensat per funcionar sense NMS, i l'enunciat ens demana triar amb validació els paràmetres de la NMS. Hem triat la variant ***s*** i no la *n*, més petita, per tenir més capacitat amb peces petites i juntes; a 1024 px la *s* cabia en una T4 dins de l'hora que ens havíem fixat.
+
+> **Per entendre-ho · *fine-tuning* (ajust fi) d'un detector preentrenat.** Un detector com YOLO té una **columna vertebral** que extreu característiques de la imatge (vores, textures, formes), un **coll** que les combina a diverses escales i un **cap** que, per a cada posició d'una graella, prediu una caixa i una confiança. Les primeres capes aprenen coses que serveixen per a qualsevol foto. Per això no comencem de zero: partim dels pesos apresos amb COCO (més de 100.000 imatges) i continuem l'entrenament amb les nostres fotos, de manera que la xarxa només ha d'aprendre què és una «peça» en el nostre context. Amb 1.471 imatges de train, entrenar un detector des de zero seria molt més difícil. A diferència de l'etapa 2, aquí l'enunciat permet els pesos preentrenats, sempre que se n'indiqui la procedència i no s'hagin entrenat amb aquest mateix dataset.
+
+### Configuració d'entrenament
+
+Tots els valors surten d'`RESULTATS/deteccio/entrenament/args.yaml`, que Ultralytics desa amb tots els arguments, inclosos els per defecte:
+
+| Paràmetre | Valor | Comentari |
+|---|---|---|
+| Èpoques | 50 (màxim) | objectiu: ≈ 1 h en una T4 |
+| *Early stopping* | `patience = 10` | s'atura si l'aptitud de val no millora en 10 èpoques |
+| Aptitud (*fitness*) | mAP50-95 de val | criteri per desar `best.pt` i per a l'*early stopping* |
+| Mida d'entrada | 1024 | vegeu més amunt |
+| Lot | 16 | valor per defecte |
+| Llavor | 42, `deterministic = True` | `config.LLAVOR` |
+| Optimitzador | `auto` → **AdamW**, lr = 0,002, *momentum* 0,9 | amb menys de 10.000 iteracions, Ultralytics tria AdamW amb lr = 0,002·5/(4 + nombre de classes); el `lr0 = 0,01` d'`args.yaml` és el valor per defecte, que `auto` ignora (ho diu el registre de l'entrenament) |
+| Taxa d'aprenentatge | 3 èpoques d'escalfament i baixada lineal fins a l'1 % a l'època 50 | per defecte |
+| Precisió | mixta (AMP, FP16) | per defecte a la GPU |
+| `close_mosaic` | 10 | les 10 darreres èpoques sense mosaic (per defecte) |
+
+Les **augmentacions** són les per defecte d'Ultralytics 8.4.239, sense tocar-ne cap: mosaic de 4 imatges (probabilitat 1), translació del 10 %, escala entre 0,5× i 1,5×, volteig horitzontal (probabilitat 0,5) i variacions de to, saturació i lluminositat (0,015 / 0,7 / 0,4). No hi ha rotacions, cisallament, perspectiva, volteig vertical, *mixup*, *cutmix* ni *copy-paste*. Com que Colab té la biblioteca Albumentations instal·lada, Ultralytics també hi afegeix desenfocament, desenfocament de mediana, conversió a grisos i CLAHE, cadascun amb probabilitat 0,01.
+
+> **Per entendre-ho · mosaic.** En comptes de mostrar a la xarxa una foto sencera, se'n tallen quatre i s'enganxen en una graella de 2 × 2 amb un punt de tall a l'atzar. A cada iteració la xarxa veu més peces, a mides diferents i amb fons barrejats. Com que aquestes imatges no s'assemblen a les fotos reals (hi ha costures, taulers tallats), Ultralytics apaga el mosaic a les darreres èpoques (`close_mosaic`) perquè el model s'ajusti a fotos normals.
+
+### Com ha anat l'entrenament
+
+`NOTEBOOKS/04_deteccio_colab.ipynb` §6–9 i `NOTEBOOKS/04_deteccio_peces.ipynb` §1:
+
+- L'entrenament ha durat **28,4 minuts** en una Tesla T4 (≈ 51 s d'entrenament i ≈ 5 s de validació per època, uns 10 GB de memòria de GPU).
+- L'*early stopping* l'ha aturat a l'**època 29 de 50**: la millor aptitud (mAP50-95 de val = 0,941) s'ha assolit a l'**època 19** i no ha millorat en les 10 següents. El model que fem servir és el de l'època 19 (`best.pt`).
+- Per tant, la **fase final sense mosaic** (èpoques 41–50) **no s'ha executat**: el model s'ha entrenat sempre amb mosaic. A més, a l'època 29 la taxa d'aprenentatge encara era el 45 % de la inicial, és a dir, el calendari de la taxa s'ha tallat a mig camí. No sabem si les èpoques que falten haurien millorat les caixes; per saber-ho caldria un altre entrenament, i amb els resultats de la secció 5.6 no ho hem considerat necessari.
+- **Canvi de Google Drive al disc local de Colab.** Havíem preparat el notebook per desar l'entrenament a Google Drive i poder-lo reprendre si Colab es desconnectava, però el muntatge de Drive fallava amb el nostre compte. L'hem adaptat per treballar al disc local de la màquina de Colab: el zip es puja des del navegador i els resultats es descarreguen en un zip al final. El preu era que una desconnexió ens hauria obligat a començar de nou; no ha passat (l'entrenament s'ha fet d'una tirada).
+
+![Corbes d'entrenament (Colab): pèrdues de caixa, de classificació i DFL a train i a val, i mètriques d'Ultralytics a val per època. Línia verda: millor època (19); línia de punts: aturada (29); franja grisa: èpoques sense mosaic que no s'han arribat a fer.](RESULTATS/figures/deteccio_corbes_entrenament.png)
+
+Les mètriques d'Ultralytics a val ja són gairebé perfectes a l'**època 1** (P = 0,994, R = 0,997, mAP50 = 0,999): detectar les peces amb IoU ≥ 0,5 és fàcil per a un model preentrenat. El que millora al llarg de l'entrenament és el **mAP50-95** (de 0,888 a 0,941), que exigeix caixes cada vegada més ajustades (IoU de 0,5 a 0,95). Les pèrdues de train baixen de manera gairebé contínua; les de val oscil·len, amb pics a les èpoques 3, 9, 13 i 17 que coincideixen amb caigudes del mAP50-95. Una explicació probable és que, amb la taxa d'aprenentatge encara alta, el model canvia prou d'una època a l'altra per moure l'ajust de les caixes; aquesta oscil·lació és la que ha fet que 10 èpoques seguides no superessin la 19. La pèrdua de val és més baixa que la de train (fora dels pics) perquè les imatges de train passen per mosaic i les altres augmentacions, i són més difícils que les de val.
+
+> **Per entendre-ho · *early stopping* (parada anticipada) i aptitud.** Després de cada època, Ultralytics avalua el model a validació i en calcula una **aptitud** (aquí, el mAP50-95). Desa el model de millor aptitud (`best.pt`) i, si en 10 èpoques seguides (`patience`) no l'ha superada, s'atura. Així no gastem temps de GPU en èpoques que no milloren i ens quedem el millor model segons validació, no segons train. Té dos inconvenients que hem vist aquí: la decisió depèn d'una mètrica sorollosa (un pic a l'època 19 pot ser en part sort), i en aturar-se es perden les fases que havien de venir al final del calendari (la baixada de la taxa d'aprenentatge i les èpoques sense mosaic). Com que la decisió es pren amb validació, el resultat de validació de `best.pt` és lleugerament optimista; el número honest és el de test.
+
+### Inferència i retorn a la foto original
+
+En local (CPU), prediem amb `best.pt` sobre les **mateixes imatges exportades** de 1024 px i desfem la reducció de cada imatge amb `transformacions_yolo.json` (`CODI/deteccio/inferencia.py`). Desem totes les caixes amb confiança ≥ 0,001 a `RESULTATS/deteccio/deteccions/`, de manera que el llindar definitiu es pot triar sense tornar a executar la xarxa. La IoU de la NMS, en canvi, s'aplica dins de la predicció, i per això hem desat les prediccions de val amb sis valors diferents (0,3–0,8).
+
+> **Per entendre-ho · NMS (supressió de no-màxims).** Un detector com YOLO no dona una caixa per peça sinó moltes de solapades: cada posició de la graella que veu la peça en proposa una. La NMS les ordena per confiança, es queda la millor i **elimina les que s'hi solapen amb una IoU més gran que un llindar**; després repeteix amb la següent que queda. Un llindar baix elimina més caixes: menys duplicats, però si dues peces reals estan molt juntes, també pot eliminar la caixa correcta de la segona. Un llindar alt conserva les peces juntes, però deixa passar més duplicats. És la mateixa idea que vam fer servir amb les rectes de Hough a l'etapa 3.
+
+### Mètriques pròpies
+
+`CODI/deteccio/metriques.py` implementa el protocol de l'enunciat:
+
+1. Deteccions i anotacions al **mateix sistema de coordenades**: la foto original.
+2. **Emparellament u a u, voraç per confiança**, imatge per imatge: recorrem les deteccions de més a menys confiança, i cadascuna s'emporta l'anotació encara lliure amb què té més IoU, si aquesta és ≥ 0,5.
+3. TP = deteccions emparellades, FP = deteccions sense parella, FN = anotacions sense parella.
+4. **Recomptes agregats globalment**: sumem TP, FP i FN de totes les imatges i només després calculem P, R i F1. No fem cap mitjana per imatge ni per classe (només n'hi ha una).
+5. Cada FP es classifica com a **duplicat** (IoU ≥ 0,5 amb una peça que ja tenia una detecció de més confiança), **mal localitzada** (IoU entre 0,1 i 0,5 amb alguna peça) o **fons** (IoU < 0,1 amb totes les peces anotades; per exemple, una peça capturada).
+6. Opcionalment calculem l'**AP@0,5** amb les mateixes deteccions i el mateix emparellament, interpolant la precisió a 101 valors de recall com fan COCO i Ultralytics.
+
+> **Per entendre-ho · IoU (intersecció sobre unió).** Per decidir si una caixa predita «encerta» una peça comparem les dues caixes: dividim l'àrea que comparteixen (intersecció) per l'àrea que ocupen entre totes dues (unió). Val 1 si coincideixen exactament i 0 si no es toquen. Amb el llindar de 0,5, una caixa de la mateixa mida que la real, desplaçada en una sola direcció, ha d'estar desplaçada menys d'un terç del seu costat. És una mesura relativa: un mateix error en píxels baixa molt més la IoU d'una caixa petita que la d'una de gran.
+
+> **Per entendre-ho · precisió, recall i F1 en detecció.** La **precisió** (P) és la fracció de deteccions que corresponen a una peça real: TP / (TP + FP). El **recall** (R) és la fracció de peces reals que hem trobat: TP / (TP + FN). Totes dues depenen del **llindar de confiança**: si el pugem, acceptem menys deteccions, la precisió sol pujar i el recall, baixar. La **F1** = 2PR / (P + R) és la seva mitjana harmònica, i només és alta si totes dues ho són. A diferència de la classificació, aquí no hi ha «veritables negatius»: el fons no es pot comptar.
+
+> **Per entendre-ho · emparellament u a u per ordre de confiança.** Per comptar encerts cal decidir quina detecció correspon a cada peça. Si una peça pogués justificar totes les caixes que s'hi solapen, un detector que repetís cada caixa tres vegades tindria la mateixa precisió que un de net. Per això cada peça s'aparella com a molt amb una detecció i la detecció més segura tria primer; les altres caixes sobre la mateixa peça són **duplicats** i compten com a FP. Una conseqüència pràctica: el destí d'una detecció només depèn de les que tenen més confiança, de manera que aplicar un llindar és quedar-se amb el principi de la llista ordenada. Emparellem una sola vegada i obtenim P, R i F1 a tots els llindars (ho hem comprovat numèricament, `NOTEBOOKS/04_deteccio_peces.ipynb` §3.1).
 
 ## 4.4 Filtrat espacial i assignació a caselles
 
@@ -896,7 +985,69 @@ A test, la variant localitza correctament 18 de 20 taulers, gairebé com a valid
 
 El localitzador s'ha aplicat a les 302 imatges de validació i les 304 de test, i el resultat és a `RESULTATS/tauler/cantonades_val_test.csv` (§8). Troba un quadrilàter a les 606 imatges; la confiança mediana és de 0,638 a validació i de 0,609 a test, i el llindar en marca 1 de validació (B01) i 4 de test. Mirant-les per sobre, sense canviar res, les 4 de test també són fallades reals: un quadrilàter petit sobre una part del tauler (G087_IMG076, 0,102) i tres quadrícules no alineades (0,27–0,29). Les cantonades del CSV coincideixen exactament amb les de les mostres, i la homografia desada porta les cantonades al quadrat de 512 px amb un error màxim de 7·10⁻⁵ px.
 
-[Pendent · Fases 4–5: detector i sistema complet.]
+## 5.6 Detector: tria del llindar de confiança i de la NMS (validació)
+
+### Comprovació de les coordenades
+
+Abans de calcular cap mètrica hem comprovat que les deteccions són a la foto original (`NOTEBOOKS/04_deteccio_peces.ipynb` §2). Les deteccions emparellades tenen una IoU mediana de **0,963** amb la seva anotació, i el 95 % la tenen per sobre de 0,904. Si oblidem desfer la reducció a 1024 px, no s'emparella **cap** de les 6.174 deteccions. A les tres fotos de validació triades a l'atzar, cada peça anotada té una caixa a sobre.
+
+![Comprovació sobre la foto original (validació): anotacions en vermell discontinu, deteccions amb confiança ≥ 0,5 en verd.](RESULTATS/figures/deteccio_verificacio_coordenades_originals.png)
+
+### Les nostres mètriques davant les d'Ultralytics
+
+A Colab, l'avaluador d'Ultralytics va donar per a `best.pt` a val P = 0,9997, R = 0,9992 i mAP50 = 0,9999 (conf ≥ 0,001, NMS 0,7). Ho hem recalculat amb el nostre codi sobre les mateixes condicions (§3.2):
+
+| Validació, NMS 0,7 | Llindar | P | R | F1 | AP@0,5 |
+|---|---|---|---|---|---|
+| Ultralytics (Colab, GPU) | F1 màxima suavitzada | 0,9997 | 0,9992 | 0,9995 | 0,9999 |
+| Nostre | 0,001 | 0,9369 | 1,0000 | 0,9674 | 0,9999 |
+| Nostre | 0,603 (F1 màxima) | 0,9997 | 0,9994 | 0,9995 | 0,9999 |
+
+L'AP@0,5 coincideix, perquè tots dos fem el mateix emparellament voraç per confiança i la mateixa interpolació de 101 punts. P i R semblen diferents si els calculem a conf = 0,001: hi tenim 416 FP i P = 0,937. La diferència no ve de com s'emparella, sinó de **on es mesuren P i R**. Ultralytics prediu amb conf = 0,001 per tenir la corba sencera, però dona P i R al llindar on la seva F1, **suavitzada**, és màxima, i els llegeix de corbes **interpolades**. Si nosaltres també ens posem al llindar de F1 màxima, les xifres són pràcticament iguals; la diferència de R (0,9994 contra 0,9992) és d'una peça sobre 6.173. A partir d'aquí donem sempre les nostres mètriques, a un llindar explícit triat a validació.
+
+### Quant se solapen les peces reals?
+
+Per saber on la NMS pot fer mal, hem calculat la IoU entre totes les parelles de peces anotades de la mateixa foto (§4.1). La màxima és **0,568 a train** i **0,489 a val**. A train, només 9 parelles de 330.596 passen de 0,5 i cap passa de 0,6; a val, 10 parelles passen de 0,4 i 75 passen de 0,3. Una NMS de 0,3 o 0,4 pot esborrar la detecció correcta d'una peça parcialment tapada.
+
+### Corbes de P, R i F1 en funció del llindar
+
+**Regla de decisió**, fixada abans de mirar els resultats: la combinació de NMS i llindar de confiança amb la **F1 màxima a validació**, amb llindars de 0,01 a 0,99 en passos de 0,01. Dins de la NMS triada, el llindar és el **central** del tram més llarg de llindars consecutius amb F1 màxima (§4.2–4.3).
+
+| IoU de NMS | F1 màxima | Llindars empatats | TP | FP | FN | AP@0,5 |
+|---|---|---|---|---|---|---|
+| 0,3 | 0,9955 | 0,26 | 6.120 | 2 | 53 | 0,9901 |
+| 0,4 | 0,9990 | 0,26 | 6.164 | 3 | 9 | 0,9901 |
+| 0,5 | 0,9996 | 0,59–0,60 | 6.169 | 1 | 4 | 0,9901 |
+| **0,6** | **0,9996** | **0,33–0,40 i 0,59–0,60** | 6.171 | 3 | 2 | 0,9999 |
+| 0,7 | 0,9995 | 0,61–0,64 | 6.168 | 1 | 5 | 0,9999 |
+| 0,8 | 0,9993 | 0,62–0,66 | 6.168 | 4 | 5 | 0,9998 |
+
+![P, R i F1 de validació en funció del llindar de confiança per a cada IoU de NMS (fixeu-vos que l'eix vertical comença a 0,97).](RESULTATS/figures/deteccio_val_prf_llindar.png)
+
+- **NMS 0,3 i 0,4 perden peces**, com esperàvem: 53 i 9 FN, i el recall no arriba a 1 ni amb el llindar més baix.
+- **De 0,5 a 0,8 les diferències són de poques caixes** (de 5 a 9 errors sobre 6.173 peces). Com més permissiva és la NMS, més duplicats a llindars baixos.
+- L'**AP@0,5 = 0,9901** de les NMS 0,3–0,5 és el valor màxim (100/101) d'una corba que **no arriba mai a R = 1**: alguna peça ha estat eliminada del tot per la NMS.
+- Les corbes de F1 són **molt planes** entre 0,1 i 0,75 aproximadament: el resultat depèn poc del llindar exacte.
+
+**Configuració triada: NMS 0,6 i llindar 0,37.** NMS 0,5 i 0,6 empaten en F1 (0,99960). Desfem l'empat a favor de 0,6 perquè hi assoleix la F1 màxima en 10 llindars, davant dels 2 de 0,5, i per tant és menys sensible al llindar. També és coherent amb el solapament real: cap parella de peces de train no passa de IoU 0,6. Cal dir-ho clar: és un **empat**, i la regla de desempat és nostra. El llindar 0,37 és el centre del tram 0,33–0,40. A validació dona **TP 6.171, FP 3, FN 2: P = 0,9995, R = 0,9997, F1 = 0,9996**. La configuració queda desada a `RESULTATS/deteccio/detector_final.json` abans de mirar test.
+
+Validació s'ha fet servir dues vegades (per a l'*early stopping* i per triar NMS i llindar), i per tant aquestes xifres poden ser una mica optimistes. L'estimació neta és la de test.
+
+## 5.7 Detector: avaluació final a test
+
+Amb la configuració fixada, hem predit **per primer cop** les 304 imatges de test (7.237 peces) i hi hem aplicat el mateix protocol (`NOTEBOOKS/04_deteccio_peces.ipynb` §5). Després no hem canviat res.
+
+| NMS 0,6, llindar 0,37 | Imatges | TP | FP | FN | P | R | F1 | AP@0,5 |
+|---|---|---|---|---|---|---|---|---|
+| Validació | 302 | 6.171 | 3 | 2 | 0,9995 | 0,9997 | 0,9996 | 0,9999 |
+| **Test** | 304 | 7.236 | 5 | 1 | **0,9993** | **0,9999** | **0,9996** | 0,9999 |
+
+- **Test dona el mateix que validació**: no es veu sobreajust del llindar ni de la NMS, i el detector generalitza a les tres sessions de test, que no ha vist mai.
+- Per sessions, els errors són pocs i repartits: com a molt 3 FP i 1 FN (G099). G083 (validació) no en té cap.
+- **Les mètriques són a prop del sostre.** Amb 6 errors a test, no es poden distingir configuracions properes: qualsevol NMS entre 0,5 i 0,8 i qualsevol llindar entre 0,1 i 0,7 donarien gairebé la mateixa F1. La pregunta rellevant per a la resta del sistema ja no és quantes peces es perden, sinó **quines caixes passen a l'etapa 5** (secció 6.3).
+- La inferència en CPU triga 0,46 s per imatge a 1024 px.
+
+[Pendent · Fase 5: sistema complet.]
 
 # 6. Anàlisi d'errors
 
@@ -948,7 +1099,67 @@ En veiem tres causes:
 
 **La confiança té un límit clar.** Les peces fan baixar la semblança amb el damer encara que el quadrilàter sigui correcte (els taulers plens correctes tenen 0,40–0,46), i els errors per desplaçament en taulers plens no la fan baixar més (V14 0,472, T19 0,496, T20 0,592). Per això el llindar de 0,30 només marca les fallades grosses. Una millora seria **comparar només les caselles buides**, que sí que han d'alternar; ho podrem fer a l'etapa 5, quan sabrem on són les peces. A l'etapa 5 també tindrem un senyal independent: si moltes deteccions de peces cauen fora del tauler, o una fila sencera queda buida en una posició que no ho permet, el quadrilàter probablement està desplaçat.
 
-[Pendent · Fases 4–5.]
+## 6.3 Detector: errors i peces capturades
+
+### Tipus d'errors
+
+Amb la configuració triada (`NOTEBOOKS/04_deteccio_peces.ipynb` §6):
+
+| | Validació | Test |
+|---|---|---|
+| TP | 6.171 | 7.236 |
+| FP duplicat | 0 | 1 |
+| FP mal localitzat | 3 | 3 |
+| FP de fons | 0 | 1 (fora del tauler) |
+| FN (omissions) | 2 | 1 (tots dins del tauler) |
+
+![Errors de validació: FP i FN amb el context. Anotacions en vermell discontinu, deteccions en verd.](RESULTATS/figures/deteccio_errors_val.png)
+
+![Errors de test.](RESULTATS/figures/deteccio_errors_test.png)
+
+- **Caixes mal localitzades i duplicat**: totes són en **files de peces que se solapen**, vistes des d'un angle baix. La caixa agafa mitja peça, o un tros de dues, i no arriba a IoU 0,5 amb cap anotació.
+- **Omissions**: tres **peons gairebé tapats** per una peça més alta del davant. En tots tres casos hi havia una detecció ben col·locada (IoU 0,76, 0,94 i 0,88), però amb confiança per sota del llindar (0,010, 0,263 i 0,013): el model la veu, però no n'està segur.
+- **L'únic FP de fons** és una **peça capturada** detectada amb confiança 0,81 (G091_IMG036): un peó negre real, damunt la taula, que no està anotat.
+- Cap error no ve de la il·luminació, del fons ni de la mida: **els errors que queden són d'oclusió**.
+
+### On cauen les deteccions respecte del tauler
+
+Per a cada caixa calculem el **punt de suport aproximat** (el punt mig del costat de baix de la caixa), el portem a la vista rectificada amb la homografia de l'etapa 3 (`RESULTATS/tauler/cantonades_val_test.csv`) i mirem si cau dins del tauler, amb un marge de mitja casella (`CODI/deteccio/analisi.py`).
+
+Primer ho hem comprovat amb les **anotacions**, que són totes peces en joc (§7.1). A validació, 10 de 6.173 cauen fora, i totes són de G076_IMG077, el tauler que l'etapa 3 ja va marcar com a fallada. A test en cauen 39 de 7.237, en 6 imatges: G087_IMG076 (marcada com a fallada) i 5 imatges amb un quadrilàter **desplaçat** que no estava marcat, entre les quals T19 i T20 de la mostra de l'etapa 3. Amb un tauler ben localitzat, el criteri classifica bé totes les peces en joc. Quan falla, la causa és el tauler.
+
+### Les peces capturades
+
+Al dataset només hi ha anotades les peces en joc. Una peça capturada, al costat del tauler, no té caixa: si la detectem, compta com a FP encara que sigui una peça real. A més, a train les capturades apareixen a moltes fotos, sempre sense caixa. Per a la xarxa són **fons**, i és possible que hagi après a ignorar-les. Ho hem comprovat de dues maneres (§7.2–7.3):
+
+| | Validació | Test |
+|---|---|---|
+| Peces capturades (cota, 32 − anotades) | 3.491 | 2.491 |
+| Imatges amb alguna capturada | 269 | 239 |
+| Deteccions fora del tauler (conf ≥ 0,37) | 10 | 40 |
+| — de les quals, peces en joc (TP) amb el quadrilàter erroni | 10 | 39 |
+| — de les quals, FP | 0 | 1 |
+| Deteccions fora del tauler (conf ≥ 0,001) | 205 | 278 |
+
+![Confiança de les deteccions segons si el punt de suport cau dins o fora del tauler (escala logarítmica).](RESULTATS/figures/deteccio_confianca_dins_fora.png)
+
+De les milers de peces capturades, amb el llindar triat només en detectem **una**. Fora del tauler, les deteccions amb confiança alta són peces en joc d'imatges on el quadrilàter està desplaçat. La resta tenen gairebé totes confiança per sota de 0,05.
+
+Per saber quantes capturades **es veuen** a la foto, les hem comptat a ull a les mostres fixes de 20 imatges de validació i 20 de test de l'etapa 3 (`RESULTATS/deteccio/capturades_visibles_mostres.csv`). Com a la valoració del tauler, el recompte és una **proposta pendent de confirmar** per tots dos. Hi comptem **128 capturades visibles a validació i 100 a test**. **Cap** no té una detecció amb el llindar 0,37. Només 10 tenen alguna caixa de confiança molt baixa (≤ 0,036), gairebé sempre peces tallades per la vora de la foto.
+
+![Mostra de test de l'etapa 3: quadrilàter del tauler (blau), deteccions acceptades (verd) i deteccions per sota del llindar (taronja, amb la confiança). A T19 i T20 les deteccions verdes «fora» són peces en joc: el quadrilàter està desplaçat.](RESULTATS/figures/deteccio_capturades_mostra_test.png)
+
+**Conclusió: el detector ha après a ignorar les peces capturades.**
+
+### Què implica per al filtratge espacial de l'etapa 5
+
+1. **El filtre espacial gairebé no té FP de peces capturades per eliminar**: 0 a validació i 1 a test amb el llindar triat. No el podrem justificar per una millora de la precisió del detector.
+2. **El risc és el contrari: eliminar peces en joc.** El filtre depèn del quadrilàter de l'etapa 3; on aquest falla, tiraria peces correctes (10 a validació i 39 a test, concentrades en 1 i 6 imatges).
+3. A l'etapa 5 haurem de **decidir amb validació** si apliquem el filtre, amb quin marge i què fem amb els taulers marcats com a fallada, mesurant el sistema sencer amb el filtre i sense, i canviant només això.
+4. El filtre sí que és útil si mai **baixem el llindar**: les 205 i 278 deteccions de confiança baixa de fora del tauler entrarien, i el filtre les trauria.
+5. Si volguéssim **comptar les peces capturades** (no ho demana l'enunciat), aquest detector no serviria: caldria anotar-les i tornar a entrenar.
+
+[Pendent · Fase 5.]
 
 # 7. Conclusions i limitacions
 
@@ -968,6 +1179,11 @@ Limitacions que ja hem identificat:
 - La variant de la localització s'ha dissenyat mirant la mateixa mostra de validació amb què l'hem triada; per això el resultat de validació (19 de 20) és optimista i el que reportem és el de test (secció 5.4).
 - La localització falla sobretot en taulers plens (32 peces), on les peces tapen les vores i la verificació no pot recuperar una vora que cap hipòtesi conté; i la homografia suposa que el tauler de paper és pla, cosa que no sempre és certa (secció 6.2).
 - La confiança de la localització depèn del nombre de peces: el llindar de 0,30 només detecta fallades grosses i no marca els desplaçaments d'una o dues files en taulers plens (secció 6.2).
+- El detector s'ha entrenat una sola vegada. L'*early stopping* el va aturar a l'època 29 de 50, i per això no es van executar ni les èpoques finals sense *mosaic* ni la part baixa del calendari de la taxa d'aprenentatge. No sabem si haurien millorat l'ajust de les caixes (secció 4.3).
+- Validació s'ha fet servir per a l'*early stopping* i per triar la NMS i el llindar del detector. Les xifres de validació poden ser optimistes; les de referència són les de test (secció 5.7).
+- Les mètriques del detector són a prop del sostre (6 errors a test). No permeten distingir configuracions properes: el desempat entre NMS 0,5 i 0,6 és una decisió nostra, no una conclusió de les dades (secció 5.6).
+- El detector ignora les peces capturades perquè a train mai no tenien caixa. Si calgués comptar-les, caldria anotar-les i reentrenar. El recompte visual de les capturades és una proposta pendent de confirmar (secció 6.3).
+- El punt de suport de les peces és aproximat (el centre del costat de baix de la caixa) i depèn del quadrilàter de l'etapa 3. Quan aquest està desplaçat, peces en joc queden «fora» del tauler (10 a validació i 39 a test) (secció 6.3).
 
 [Pendent · Fase 6: conclusions finals.]
 
@@ -985,9 +1201,13 @@ Limitacions que ja hem identificat:
 - **Mostres de la valoració visual**: `RESULTATS/particions/mostra_tauler_val.csv` i `mostra_tauler_test.csv`, generades per `CODI/tauler/mostra.py` (estratificades per grup i densitat, llavor 42); valoració proposada a `RESULTATS/tauler/valoracio_visual_mostres.csv`, amb columnes per a la confirmació.
 - **Cantonades per a l'etapa 5**: `RESULTATS/tauler/cantonades_val_test.csv` (cantonades a l'original, homografia de l'original a la vista de 512 px, confiança i marca de fallada per a totes les imatges de validació i test). El notebook 03 el llegeix si existeix; amb `FORCAR_LOCALITZACIO = True` el torna a calcular.
 - **Llavor**: 42 (`CODI/config.py`), per a tots els processos aleatoris (inicialització de pesos, ordre dels lots, augmentacions, selecció d'exemples), amb els algorismes deterministes de PyTorch activats. A la fase 2B, cada configuració s'entrena també amb la llavor 43 per mesurar el soroll; l'augmentació fa servir un generador propi (llavor + 1000) perquè l'ordre dels lots sigui idèntic amb augmentació i sense.
-- **Entorn**: Python 3.12, PyTorch per a CPU; versions exactes a `requirements.txt`.
+- **Detector, exportació**: `CODI/deteccio/exportar_yolo.py` (classe única, imatges de 1024 px, etiquetes YOLO); transformacions a `RESULTATS/deteccio/transformacions_yolo.json` i comprovacions a `resum_exportacio_yolo.json`. El zip per a Colab (`yolo_peces.zip`) només conté train i val.
+- **Detector, pesos inicials**: `yolo11s.pt` (Ultralytics, preentrenat a COCO), https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo11s.pt, SHA-256 `85a76fe86dd8afe384648546b56a7a78580c7cb7b404fc595f97969322d502d5`.
+- **Detector, entrenament**: `NOTEBOOKS/04_deteccio_colab.ipynb` a Google Colab (Tesla T4, ultralytics 8.4.239, torch 2.14.1+cu130), executat al disc local de Colab. Els resultats són a `RESULTATS/deteccio/entrenament/`: `args.yaml` amb tots els arguments, `results.csv` amb l'historial, `resum_entrenament.json` i `metriques_val_ultralytics.json`. Els pesos finals, `best.pt` (18,4 MB), no es pugen a git.
+- **Detector, avaluació**: `CODI/deteccio/inferencia.py` (predicció en CPU i retorn a l'original), `metriques.py` (emparellament u a u, P, R, F1 i AP@0,5), `analisi.py` (punt de suport i posició respecte del tauler) i `figures.py`. Deteccions en memòria cau a `RESULTATS/deteccio/deteccions/`. La configuració final és a `RESULTATS/deteccio/detector_final.json` (NMS 0,6, llindar 0,37), i a `RESULTATS/deteccio/deteccions_val_test.csv` hi ha totes les deteccions de val i test per a l'etapa 5. El recompte visual de capturades és a `RESULTATS/deteccio/capturades_visibles_mostres.csv`.
+- **Entorn**: Python 3.12, PyTorch per a CPU; versions exactes a `requirements.txt` (ultralytics 8.4.239 per a la inferència local, la mateixa versió que a Colab).
 
-[Pendent: configuracions finals, procedència dels pesos preentrenats, repartiment de la feina i citacions de codi i models.]
+[Pendent: repartiment de la feina i citacions de codi i models.]
 
 [[SALT]]
 
@@ -1057,6 +1277,24 @@ Limitacions que ja hem identificat:
 - **Configuració inicial i variant**: les dues configuracions comparades a l'etapa 3; només difereixen en com es tria el quadrilàter final.
 - **Puntuació de confiança del tauler**: semblança amb el damer del quadrilàter triat; si és inferior a 0,30 marquem la localització com a fallada probable.
 - **Valoració visual correcte / parcial / incorrecte**: classificació manual de cada localització amb els criteris de l'enunciat (tot el tauler, sense el marc, quadrícula alineada).
+- **Detector d'objectes**: model que, a partir d'una imatge, retorna caixes amb una classe i una confiança; aquí, una sola classe «peça».
+- **YOLO**: família de detectors d'una sola passada que, per a cada posició d'una graella, predien una caixa i una confiança.
+- **Ajust fi (*fine-tuning*)**: continuar l'entrenament d'un model preentrenat amb les nostres dades en lloc de començar de zero.
+- **IoU (intersecció sobre unió)**: àrea compartida per dues caixes dividida per l'àrea que ocupen entre totes dues; val 1 si coincideixen i 0 si no es toquen.
+- **NMS (supressió de no-màxims)**: pas que, entre caixes solapades, es queda la de més confiança i elimina les que s'hi solapen per sobre d'un llindar de IoU.
+- **Llindar de confiança**: confiança mínima perquè acceptem una detecció.
+- **TP, FP i FN en detecció**: deteccions emparellades amb una peça, deteccions sense parella i peces sense cap detecció.
+- **Emparellament u a u**: cada anotació justifica com a molt una detecció; aquí, de manera voraç per ordre de confiança.
+- **Duplicat, caixa mal localitzada i FP de fons**: FP sobre una peça que ja tenia detecció, FP amb IoU entre 0,1 i 0,5 amb alguna peça, i FP lluny de qualsevol peça anotada.
+- **Recomptes globals**: sumar TP, FP i FN de totes les imatges abans de calcular P, R i F1.
+- **AP@0,5 i mAP50**: àrea sota la corba precisió–recall amb IoU ≥ 0,5; la mAP és la mitjana per classes (aquí n'hi ha una).
+- **mAP50-95**: mitjana de l'AP amb llindars d'IoU de 0,5 a 0,95; premia les caixes molt ajustades.
+- **Aptitud (*fitness*)**: mètrica que Ultralytics fa servir per desar el millor model i per a l'*early stopping* (aquí, mAP50-95 de val).
+- **Mosaic i `close_mosaic`**: augmentació que enganxa quatre imatges en una graella de 2 × 2, i nombre d'èpoques finals en què es desactiva.
+- **AdamW**: variant d'Adam amb el decaïment dels pesos separat de l'actualització del gradient.
+- **AMP (precisió mixta)**: entrenar amb nombres de 16 bits on es pot, per anar més de pressa i gastar menys memòria a la GPU.
+- **Peça capturada**: peça que ja no és en joc i queda al costat del tauler; al dataset no està anotada.
+- **Punt de suport aproximat**: punt mig del costat de baix de la caixa d'una peça, que fem servir com a punt on la peça toca el tauler.
 
 # Annex B. Preguntes per preparar la revisió
 
@@ -1211,3 +1449,33 @@ Preguntes que ens pot fer el professor i com les respondríem.
 **Les cantonades són a 640 px o a l'original?** A l'original. Les trobem a 640 px, les portem a l'original amb la `Transformacio` i calculem la homografia allà. Hem comprovat que la homografia porta les cantonades exactament a les del quadrat de 512 × 512.
 
 **Quant triga?** La inicial, 1,06 s per imatge, i la variant, uns 2 s (225 rectificacions petites de 128 × 128 px). Per a les 606 imatges de validació i test, això són uns 20 minuts a CPU, i per això l'etapa 5 llegirà les cantonades desades en lloc de tornar a localitzar.
+
+### Preguntes sobre la fase 4 (detector)
+
+**Quin detector heu fet servir i d'on surten els pesos?** YOLO11s d'Ultralytics 8.4.239, preentrenat a COCO (80 classes), descarregat de la *release* oficial (`yolo11s.pt`, v8.4.0). N'hem desat l'empremta SHA-256 a `resum_entrenament.json`, i abans d'entrenar hem comprovat que tenia les 80 classes de COCO: no s'havia entrenat amb el nostre dataset. L'hem ajustat a una sola classe «peça».
+
+**Per què 1024 px i no 640?** A 640, la peça mediana fa 26 px d'amplada i la més petita, 15. Com que les peces són juntes i la mètrica exigeix IoU ≥ 0,5, un error de 2 px pesa molt més. A 1024, la mediana fa 42 px. L'entrenament va cabre en 28 minuts en una T4. No hem comparat les dues resolucions amb dos entrenaments.
+
+**Què vol dir que l'*early stopping* l'ha aturat a l'època 29?** Que la millor aptitud de val (mAP50-95 = 0,941) es va assolir a l'època 19 i en les 10 èpoques següents no es va superar. Ens quedem amb el model de l'època 19. La conseqüència és que les 10 últimes èpoques previstes, sense *mosaic*, no s'han fet, i la taxa d'aprenentatge encara era el 45 % de la inicial. Probablement afecta sobretot l'ajust fi de les caixes, que no és el que mesurem amb IoU ≥ 0,5.
+
+**Per què no vau fer servir Google Drive?** El muntatge fallava. Vam adaptar el notebook al disc local de Colab: el zip de dades es puja des del navegador i els resultats es descarreguen en un altre zip. El risc era perdre-ho tot si Colab es desconnectava; no va passar.
+
+**Per què les vostres P i R no coincideixen amb les d'Ultralytics?** Sí que coincideixen si es mesuren al mateix llindar. Ultralytics prediu amb conf 0,001, però dona P i R al llindar de F1 màxima d'una corba suavitzada. Al nostre llindar de F1 màxima obtenim 0,9997 i 0,9994, davant de 0,9997 i 0,9992. L'AP@0,5 és idèntic (0,9999).
+
+**Com emparelleu deteccions i anotacions?** Imatge per imatge, de més a menys confiança: cada detecció s'emporta l'anotació lliure amb què té més IoU, si és ≥ 0,5. Una anotació ja emparellada no en pot justificar una altra, de manera que una segona caixa sobre la mateixa peça és un duplicat (FP). Els TP, FP i FN se sumen per a totes les imatges i després es calculen P, R i F1.
+
+**Per què recomptes globals i no una mitjana per imatge?** Perquè les imatges tenen de 6 a 32 peces. Amb una mitjana per imatge, un error en una foto amb 6 peces pesaria més de 5 vegades més que en una de 32. Amb recomptes globals, cada peça compta igual.
+
+**Com heu triat el llindar i la NMS?** Amb validació, per F1 màxima. NMS 0,5 i 0,6 empataven; hem triat 0,6 perquè el màxim s'hi assoleix en un tram de llindars més ample, i com a llindar el centre d'aquest tram (0,37). És un desempat que hem decidit nosaltres; les diferències entre NMS 0,5 i 0,8 són de 1 a 4 errors sobre 6.173 peces.
+
+**Per què no una NMS de 0,3, que elimina més duplicats?** Perquè les peces reals se solapen: a val hi ha 75 parelles de peces amb IoU > 0,3. Amb NMS 0,3, la detecció d'una peça parcialment tapada s'esborra, i a la F1 màxima tenim 53 FN.
+
+**Quins resultats té a test?** TP 7.236, FP 5, FN 1: P = 0,9993, R = 0,9999, F1 = 0,9996. És el mateix que a validació (0,9995, 0,9997 i 0,9996).
+
+**Quins errors fa?** Gairebé només d'oclusió: peons tapats per una peça més alta (el model hi posa una caixa, però amb poca confiança) i caixes mal ajustades en files de peces solapades. A test hi ha a més un FP sobre una peça capturada.
+
+**El detector troba les peces capturades?** Pràcticament mai. A les mostres de 40 imatges hem comptat (proposta pendent de confirmar) 228 capturades visibles, i cap no té una detecció per sobre del llindar. A tot val i test només n'hi ha una. Com que a train mai no tenien caixa, la xarxa ha après que són fons.
+
+**Llavors, el filtre espacial de l'etapa 5 serveix per a res?** Elimina molt pocs FP, però el risc és que tregui peces en joc quan el tauler està mal localitzat (10 a val i 39 a test). Ho decidirem a l'etapa 5 amb validació. Serà útil si es baixa el llindar, perquè hi ha unes 200 deteccions de confiança baixa fora del tauler a cada partició.
+
+**Les mètriques no són massa bones per ser certes?** Les hem comprovat de tres maneres. Les caixes coincideixen amb les anotacions sobre la foto original (IoU mediana 0,963). Si oblidem desfer la reducció, no s'emparella cap detecció. I el nostre codi reprodueix l'avaluador d'Ultralytics. Test no es va fer servir mai a Colab. El problema és fàcil per a un detector preentrenat: peces grans, fons de taula i una sola classe. Ja a l'època 1, mAP50 = 0,999.

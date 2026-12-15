@@ -45,3 +45,7 @@ TRANSFORMACIONS_YOLO = DETECCIO / "transformacions_yolo.json"  # original <-> im
 RESUM_EXPORTACIO_YOLO = DETECCIO / "resum_exportacio_yolo.json"  # recomptes i comprovacions de l'exportació
 ENTRENAMENT_DETECTOR = DETECCIO / "entrenament"            # fitxers descarregats de Colab (best.pt, results.csv...)
 MIDA_DETECTOR = 1024                                       # costat de la imatge d'entrada del detector (px)
+DETECTOR_PESOS = ENTRENAMENT_DETECTOR / "best.pt"          # pesos finals (YOLO11s, època 19); no es pugen a git
+DETECCIONS = DETECCIO / "deteccions"                       # memòria cau de les deteccions (coordenades ORIGINALS)
+DETECTOR_FINAL = DETECCIO / "detector_final.json"          # configuració triada amb validació (llindar, IoU NMS)
+DETECCIONS_VAL_TEST = DETECCIO / "deteccions_val_test.csv" # deteccions finals de val i test per a l'etapa 5

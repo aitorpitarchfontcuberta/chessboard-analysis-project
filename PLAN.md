@@ -14,7 +14,7 @@ cumpliendo **todos** sus criterios de aceptación, actualizando el informe y mar
 | 2B | Etapa 2: modificación justificada, evaluación en test, errores | Hecha |
 | R | Preparar la revisión intermedia | Hecha |
 | 3 | Etapa 3: localización y rectificación del tablero | Hecha (valoración visual pendiente de confirmar por Aitor y Miquel) |
-| 4 | Etapa 4: detector de piezas (Colab) | En curso: datos exportados y notebook de Colab listo; falta entrenar en Colab y evaluar en local |
+| 4 | Etapa 4: detector de piezas (Colab) | Hecha (recuento visual de capturadas pendiente de confirmar por Aitor y Miquel) |
 | 5 | Etapa 5: integración y matriz 8×8 | Pendiente |
 | 6 | Informe final y preparación del oral | Pendiente |
 
@@ -184,16 +184,26 @@ Notebooks: `04_deteccio_colab.ipynb` (entrenamiento, se ejecuta en **Google Cola
       `RESULTATS/deteccio/yolo_peces.zip` (train + val + data.yaml, ~616 MB; **test fuera del zip**, no se sube a git).
 - [x] Notebook de Colab con instrucciones paso a paso: YOLO11s preentrenado en COCO (`yolo11s.pt`, release v8.4.0 de
       ultralytics/assets), Ultralytics 8.4.239 fijado, imgsz 1024, 50 épocas, patience 10, batch 16, seed 42,
-      augmentations por defecto; proyecto en Drive con reanudación automática; resultados en
-      `MyDrive/PIV_escacs/resultats_detector/yolo11s_1024/`.
-- [ ] Entrenar en Colab (Aitor) y copiar `best.pt`, `results.csv`, `args.yaml`, JSON y gráficas a
-      `RESULTATS/deteccio/entrenament/`; descargar el notebook de Colab con salidas.
-- [ ] Documentar arquitectura, resolución, pesos iniciales, augmentations y configuración (borrador ya en el notebook
-      de Colab §5; pasar al informe 4.3 con las cifras reales del entrenamiento).
-- [ ] Umbral de confianza y NMS elegidos con validación.
-- [ ] P, R, F1 con IoU ≥ 0,5 y emparejamiento uno a uno (implementación propia en `CODI/deteccio/metriques.py`); opcional mAP@0.5.
-- [ ] Omisiones, duplicados y detecciones de piezas capturadas.
-- [ ] Informe: 4.3, 5, 6.
+      augmentations por defecto. Previsto con Drive y reanudación; como el montaje de Drive fallaba, se ejecutó en el
+      disco local de Colab y los resultados se descargaron en un zip.
+- [x] Entrenar en Colab (T4, 28,4 min; early stopping en la época 29, mejor época 19, mAP50-95 val 0,941; la fase
+      sin mosaic desde la época 41 no llegó a ejecutarse). Resultados en `RESULTATS/deteccio/entrenament/`; notebook
+      de Colab con salidas y §9 de conclusiones con las cifras reales.
+- [x] Documentar arquitectura, resolución, pesos iniciales (SHA-256), augmentations y configuración
+      (`04_deteccio_peces.ipynb` §1, informe 4.3).
+- [x] Inferencia local en CPU (0,46 s/img) sobre val (NMS 0,3–0,8) y test (solo NMS elegida), conf ≥ 0,001, cajas
+      devueltas al original y comprobadas (IoU mediana 0,963); cachés en `RESULTATS/deteccio/deteccions/`.
+- [x] P, R, F1 con IoU ≥ 0,5, emparejamiento uno a uno voraz por confianza y recuentos globales
+      (`CODI/deteccio/metriques.py`) + AP@0,5; comparación con Ultralytics (coinciden al mismo umbral).
+- [x] Umbral de confianza y NMS elegidos con validación: NMS 0,6, umbral 0,37 (`RESULTATS/deteccio/detector_final.json`).
+      Val P 0,9995 / R 0,9997 / F1 0,9996; test P 0,9993 / R 0,9999 / F1 0,9996.
+- [x] Omisiones (3 peones ocluidos), duplicados (1), cajas mal localizadas (6) y piezas capturadas: el detector las
+      ignora (1 FP fuera del tablero en val+test; 0 de 228 capturadas visibles detectadas en las muestras —
+      recuento **pendiente de confirmar**: `RESULTATS/deteccio/capturades_visibles_mostres.csv`).
+- [x] Detecciones de val y test para la etapa 5: `RESULTATS/deteccio/deteccions_val_test.csv`.
+- [x] Informe: 3.2, 4.3, 5.6, 5.7, 6.3, limitaciones, reproducibilidad, anexos A y B; docx regenerado.
+- Para la Fase 5: decidir con validación si se aplica el filtro espacial (riesgo: eliminar piezas en juego cuando el
+  cuadrilátero está desplazado, 10 en val y 39 en test).
 
 ## Fase 5 — Etapa 5: integración
 

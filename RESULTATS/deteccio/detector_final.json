@@ -1,0 +1,18 @@
+{
+ "pesos": "RESULTATS/deteccio/entrenament/best.pt",
+ "model": "YOLO11s",
+ "imgsz": 1024,
+ "iou_nms": 0.6,
+ "llindar_confianca": 0.37,
+ "max_det": 300,
+ "criteri": "F1 màxima a validació (IoU >= 0,5, u a u, recomptes globals); empat entre IoU de NMS -> la de l'interval de llindars empatats més ample; llindar central d'aquest interval",
+ "validacio": {
+  "TP": 6171,
+  "FP": 3,
+  "FN": 2,
+  "P": 0.999514091350826,
+  "R": 0.999676008423781,
+  "F1": 0.9995950433303636
+ },
+ "font": "NOTEBOOKS/04_deteccio_peces.ipynb §4"
+}
