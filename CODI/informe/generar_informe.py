@@ -9,13 +9,15 @@ des d'aquí. No editeu el .docx a mà: els canvis es perdrien en la següent gen
 Markdown admès (subconjunt deliberadament petit):
     Bloc inicial de metadades entre línies '---' (titol, subtitol, autors, assignatura, centre, curs,
     versio: text de la portada, per defecte «Versió de treball»; format: compacte → capçalera breu, sense
-    portada ni índex, per a documents curts com la guia de l'oral)
+    portada ni índex, per a documents curts com la guia de l'oral; nivells_index: nivells de títol de l'índex,
+    per defecte 1-3)
     # / ## / ### / ####          títols de nivell 1-4
     paràgrafs                    línies consecutives s'uneixen en un sol paràgraf
     - element / 1. element       llistes (un nivell; amb dos espais davant, segon nivell)
     > text                       explicació de concepte (paràgraf normal: **Terme.** explicació)
     | a | b |                    taules (la segona fila amb --- és el separador)
-    ![peu de figura](ruta)       imatge (ruta relativa a l'arrel del projecte), amb peu numerat
+    ![peu de figura](ruta)       imatge (ruta relativa a l'arrel del projecte), amb peu numerat; per defecte fa
+                                 15 cm d'amplada, i amb {amplada=12} al final de la línia, 12 cm
     ```                          blocs de codi
     [[SALT]]                     salt de pàgina
     **negreta**, *cursiva*, `codi`, [text](url)
@@ -182,7 +184,8 @@ def portada(doc, meta):
 
     doc.add_paragraph("Índex", style="Heading 1")
     p = doc.add_paragraph()
-    _camp(p, 'TOC \\o "1-3" \\h \\z \\u',
+    nivells = meta.get("nivells_index", "1-3")
+    _camp(p, f'TOC \\o "{nivells}" \\h \\z \\u',
           "L'índex es genera en obrir el document a Word (responeu «Sí» quan pregunti si voleu actualitzar els camps).")
     p.add_run().add_break(WD_BREAK.PAGE)
 
@@ -200,10 +203,19 @@ def taula(doc, files):
     cos = [[c.strip() for c in f.strip().strip("|").split("|")] for f in files[2:]]
     t = doc.add_table(rows=1 + len(cos), cols=len(capcalera))
     t.style = "Table Grid"; t.alignment = WD_TABLE_ALIGNMENT.CENTER
-    amplada = Cm(AMPLADA_UTIL_CM / len(capcalera))
+    t.autofit = False
+    # amplada de cada columna proporcional al text més llarg del cos (de la capçalera, només la paraula més
+    # llarga, perquè pot ocupar diverses línies), entre 10 i 40 caràcters: així les columnes de text llarg no
+    # queden estretes i altes, i les de xifres no es parteixen
+    pesos = []
+    for j in range(len(capcalera)):
+        llargs = [len(re.sub(r"[`*]", "", f[j])) for f in cos if j < len(f)]
+        llargs += [len(p) for p in capcalera[j].split()]
+        pesos.append(min(max(max(llargs + [0]), 10), 40))
+    amplades = [Cm(AMPLADA_UTIL_CM * p / sum(pesos)) for p in pesos]
     for i, fila in enumerate([capcalera] + cos):
         for j in range(len(capcalera)):
-            cel = t.rows[i].cells[j]; cel.width = amplada
+            cel = t.rows[i].cells[j]; cel.width = amplades[j]
             par = cel.paragraphs[0]; par.paragraph_format.space_after = Pt(0)
             afegir_text(par, fila[j] if j < len(fila) else "", mida=Pt(9.5))
             if i == 0:
@@ -260,7 +272,7 @@ def _actualitzar_camps_en_obrir(doc):
     settings.append(camp)
 
 
-def imatge(doc, peu, ruta):
+def imatge(doc, peu, ruta, amplada_cm=15):
     ruta_abs = (ARREL / ruta).resolve()
     if not ruta_abs.exists():
         p = doc.add_paragraph(); r = p.add_run(f"[Figura pendent: {ruta}]"); r.italic = True
@@ -268,8 +280,9 @@ def imatge(doc, peu, ruta):
         return
     Comptador.figures += 1
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.add_run().add_picture(_imatge_reduida(ruta_abs), width=Cm(15))
+    p.add_run().add_picture(_imatge_reduida(ruta_abs), width=Cm(amplada_cm))
     p.paragraph_format.keep_with_next = True
+    p.paragraph_format.line_spacing = 1.0  # amb interlineat múltiple, Word també allarga la línia de la imatge
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r = p.add_run(f"Figura {Comptador.figures}. "); r.bold = True; r.font.size = Pt(9.5)
     afegir_text(p, peu, mida=Pt(9.5))
@@ -357,9 +370,9 @@ def generar(font=FONT_MD, sortida=SORTIDA):
             while i < len(linies) and linies[i].startswith("|"):
                 bloc.append(linies[i]); i += 1
             taula(doc, bloc); continue
-        m = re.match(r"^!\[(.*)\]\((.*)\)\s*$", l)
+        m = re.match(r"^!\[(.*)\]\(([^)]*)\)\s*(?:\{amplada=([\d.]+)\})?\s*$", l)
         if m:
-            buidar(); imatge(doc, m.group(1), m.group(2)); i += 1; continue
+            buidar(); imatge(doc, m.group(1), m.group(2), float(m.group(3) or 15)); i += 1; continue
         m = re.match(r"^(\s*)([-*]|\d+\.)\s+(.*)", l)
         if m:
             buidar()
