@@ -13,7 +13,7 @@ Markdown admès (subconjunt deliberadament petit):
     # / ## / ### / ####          títols de nivell 1-4
     paràgrafs                    línies consecutives s'uneixen en un sol paràgraf
     - element / 1. element       llistes (un nivell; amb dos espais davant, segon nivell)
-    > text                       requadre didàctic («Per entendre-ho»)
+    > text                       explicació de concepte (paràgraf normal: **Terme.** explicació)
     | a | b |                    taules (la segona fila amb --- és el separador)
     ![peu de figura](ruta)       imatge (ruta relativa a l'arrel del projecte), amb peu numerat
     ```                          blocs de codi
@@ -277,10 +277,8 @@ def imatge(doc, peu, ruta):
 
 def requadre(doc, linies):
     for k, linia in enumerate(linies):
+        # Explicació de concepte: paràgraf normal (el terme en negreta ja ve del Markdown), sense fons ni vora
         p = doc.add_paragraph()
-        _ombrejat(p, COLOR_REQUADRE); _vora_esquerra(p)
-        p.paragraph_format.left_indent = Cm(0.3)
-        p.paragraph_format.space_after = Pt(0 if k < len(linies) - 1 else 8)
         afegir_text(p, linia)
 
 

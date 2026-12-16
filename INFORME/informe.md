@@ -14,11 +14,11 @@ NOTES PER A QUI EDITI AQUEST FITXER (Claude Code):
     .venv\Scripts\python -m CODI.informe.generar_informe
   No editeu mai INFORME/informe.docx a mà.
 - Escriviu en català, en primera persona del plural («hem fet», «hem decidit»), amb to didàctic:
-  primer QUÈ hem fet, després PER QUÈ, i què n'hem après. Cada concepte nou té un requadre «Per entendre-ho» (línies amb >).
+  primer QUÈ hem fet, després PER QUÈ, i què n'hem après. Cada concepte nou s'explica a l'annex C com a paràgraf normal: **Terme.** explicació (sense títols ni requadres).
 - Cada resultat ha de citar d'on surt: notebook i secció, p. ex. `NOTEBOOKS/01_preparacio_dades.ipynb` §5.3.
 - Les figures es desen a RESULTATS/figures/ i s'insereixen amb ![peu](RESULTATS/figures/nom.png).
 - Els números de l'informe s'han de copiar de les sortides reals dels notebooks, mai inventar-los.
-- Versió final (fase 6): els requadres «Per entendre-ho» són a l'annex C i el seguiment per fases, a l'annex D.
+- Versió final (fase 6): les explicacions de conceptes són a l'annex C i el seguiment per fases, a l'annex D.
   Si es canvia un resultat, cal revisar també la taula de comparacions (secció 5.10), l'annex B i INFORME/guia_oral.md.
 -->
 
@@ -39,7 +39,7 @@ El treball pràctic és en uns notebooks de Jupyter, un per etapa, que contenen 
 
 El codi reutilitzable que criden els notebooks és a la carpeta `CODI/` (un subpaquet per etapa) i els resultats que es conserven (partició, figures, models) són a `RESULTATS/`.
 
-Els conceptes tècnics que fem servir (fuita de dades, homografia, IoU, NMS, punt de suport…) s'expliquen amb paraules senzilles als requadres «Per entendre-ho» de l'**annex C**; al text, una línia en cursiva indica on n'hi ha un. L'**annex A** és un glossari breu, l'**annex B** recull les preguntes que ens poden fer a l'oral amb la resposta que donaríem, i l'**annex D** conserva el seguiment per fases i el guió de la revisió intermèdia.
+Els conceptes tècnics que fem servir (fuita de dades, homografia, IoU, NMS, punt de suport…) s'expliquen amb paraules senzilles a l'**annex C**; al text, una línia en cursiva indica on n'hi ha un. L'**annex A** és un glossari breu, l'**annex B** recull les preguntes que ens poden fer a l'oral amb la resposta que donaríem, i l'**annex D** conserva el seguiment per fases i el guió de la revisió intermèdia.
 
 # 1. Objectiu i sistema proposat
 
@@ -60,7 +60,7 @@ Hem dividit el problema en cinc etapes, tal com proposa l'enunciat. Cada etapa t
 | 4 | Detecció | Foto completa | Caixes «peça» + confiança | Detector preentrenat ajustat |
 | 5 | Integració | Sortides de 2, 3 i 4 | Matriu 8 × 8 | Filtrat espacial + homografia |
 
-*Per entendre-ho (annex C): per què separem detecció i classificació.*
+*Vegeu l\'annex C: per què separem detecció i classificació.*
 
 L'esquema següent mostra com s'encadenen les etapes a l'etapa 5 (secció 4.4). La foto original entra a dues branques independents: la localització del tauler (etapa 3), que en dona les cantonades, la homografia H i una marca de fallada, i el detector (etapa 4), que en dona les caixes de les peces amb la seva confiança. Les dues branques s'ajunten al **punt de suport**: cada caixa es redueix a un punt de la seva base, que es porta a la vista rectificada amb H i decideix si la detecció és sobre el tauler. Les caixes conservades es retallen **de la foto original** i passen per la CNN (etapa 2). Finalment, cada peça s'assigna a una casella i es construeix la matriu 8 × 8. Les dues puntuacions, la confiança del detector i la probabilitat del classificador, es mantenen separades fins al final.
 
@@ -81,7 +81,7 @@ Les xifres principals, comprovades a `NOTEBOOKS/01_preparacio_dades.ipynb` §1, 
 - Imatges quadrades de gran resolució: 1.447 de 3.024 × 3.024 píxels i 630 de 3.072 × 3.072 píxels.
 - Cada fitxer porta el prefix d'un **grup** (`G000`, `G006`…); hi ha 20 grups d'unes 100 imatges cadascun.
 
-*Per entendre-ho (annex C): el format COCO.*
+*Vegeu l\'annex C: el format COCO.*
 
 **Limitacions de les anotacions** que condicionen tot el projecte:
 
@@ -114,7 +114,7 @@ A partir de les mateixes imatges i de la mateixa partició en tenim **dues versi
 
 Les abreviatures segueixen l'exemple de les diapositives (`TB` = torre blanca, `PN` = peó negre): **R** rei, **D** dama, **T** torre, **A** alfil, **C** cavall, **P** peó, i **B** blanc o **N** negre. Les fem servir a les figures i les farem servir a la matriu 8 × 8 final.
 
-*Per entendre-ho (annex C): per què les etiquetes han d'anar de 0 a 11.*
+*Vegeu l\'annex C: per què les etiquetes han d'anar de 0 a 11.*
 
 Hem definit el mapatge **una sola vegada**, a `CODI/dades/etiquetes.py`, i n'hem desat una còpia a `RESULTATS/particions/etiquetes.json`, perquè el puguin llegir també programes que no importin el nostre codi (per exemple, el notebook de Colab de l'etapa 4). Si cada notebook fes el seu propi mapatge, un error d'ordre passaria desapercebut: la xarxa diria «classe 3» i nosaltres hi llegiríem una altra peça. Hem comprovat que les categories del JSON són exactament les que suposa el mapatge, que el mapatge és **bijectiu** (cada id va a una sola etiqueta i al revés), que les 43.142 caixes reben etiqueta i que el fitxer JSON rellegit coincideix amb la definició del codi (§2.2 i §2.3).
 
@@ -145,7 +145,7 @@ Abans d'entrenar res hem volgut saber com són les dades, perquè cada caracter�
 
 El desequilibri és fort (§3.1): els **peons** són el **51,4 %** de totes les caixes i les **dames** només el 5,3 %. El **ràtio de desequilibri** (classe més freqüent / menys freqüent) és **10,0**: hi ha deu peons negres per cada dama blanca. És el que esperaríem d'una partida real, on cada bàndol té 8 peons i 1 dama. Els dos **colors**, en canvi, estan equilibrats (21.691 caixes de peces negres i 21.451 de blanques): el desequilibri és de **tipus**, no de color.
 
-*Per entendre-ho (annex C): per què el desequilibri importa.*
+*Vegeu l\'annex C: per què el desequilibri importa.*
 
 ### Mida de les caixes
 
@@ -180,7 +180,7 @@ La relació d'aspecte `h / w` (alçada dividida per amplada) té una mediana de 
 
 La implicació és directa: si redimensionéssim cada caixa a un quadrat de 96 × 96 sense més, **deformaríem** les peces de manera diferent segons el tipus (un rei s'aixafaria més que un peó) i perdríem una pista útil per distingir-les. Per això, a l'etapa 2, completarem cada retall amb **marges fins a fer-lo quadrat** abans de redimensionar-lo.
 
-*Per entendre-ho (annex C): relació d'aspecte i marges (padding).*
+*Vegeu l\'annex C: relació d'aspecte i marges (padding).*
 
 ### Nombre de peces per imatge
 
@@ -215,7 +215,7 @@ En traiem quatre observacions:
 
 Les aproximadament 100 fotos d'un mateix grup són de la **mateixa sessió de captura**: mateix tauler, mateixa llum, mateixa càmera i posicions molt semblants entre fotos consecutives. Si repartíssim les imatges a l'atzar, fotos gairebé idèntiques acabarien alhora a entrenament i a test. El model podria «reconèixer» l'escena en lloc d'aprendre a generalitzar, i el resultat de test seria massa optimista. Per això hem fet servir el **grup com a unitat mínima de separació**: totes les fotos d'un grup (i, més endavant, tots els retalls que se n'extreguin) van a la mateixa partició.
 
-*Per entendre-ho (annex C): fuita de dades (data leakage).*
+*Vegeu l\'annex C: fuita de dades (data leakage).*
 
 La v2 del dataset ho porta tot a `train`, així que la partició l'hem de fer nosaltres. Seguim la proporció de l'enunciat: **14 grups per a entrenament, 3 per a validació i 3 per a test**. Cada conjunt té un paper diferent:
 
@@ -248,7 +248,7 @@ L'enunciat demana tres comprovacions abans d'entrenar res (`NOTEBOOKS/01_prepara
    - **MD5** del fitxer: cap fitxer idèntic byte a byte;
    - **hash perceptual dHash**: 4 parelles de particions diferents tenen una distància ≤ 8 bits sobre 64. Les hem inspeccionat visualment i comparteixen l'entorn (mateixa taula, mateix tauler, enquadrament semblant) però tenen **posicions de peces diferents**: no són duplicats.
 
-*Per entendre-ho (annex C): MD5 i dHash.*
+*Vegeu l\'annex C: MD5 i dHash.*
 
 Una conseqüència important d'aquesta anàlisi: com que tot el dataset s'ha capturat en el mateix entorn, els resultats de test mesuraran la generalització a **noves partides i posicions**, però no a taulers, fons o il·luminacions diferents. Ho tindrem en compte a les conclusions.
 
@@ -300,7 +300,7 @@ L'enunciat insisteix que no ens fiem de la mida que diu el JSON, que no suposem 
 - Les 2.077 coincideixen. Hi ha **dues mides**, totes quadrades: 1.447 imatges de 3.024 × 3.024 px i 630 de 3.072 × 3.072 px (els grups G000, G006, G022, G042, G072 i G078). Cada grup té una sola mida. Per tant, **no podem suposar una mida única**: el factor d'escala es calcula per a cada imatge.
 - **Cap imatge té etiquetes EXIF** (Roboflow les elimina en reexportar) i totes són JPEG en color RGB. Com a comprovació addicional, hem llegit una mostra de 10 imatges amb OpenCV aplicant i ignorant l'orientació EXIF, i hem obtingut la mateixa forma i els mateixos píxels.
 
-*Per entendre-ho (annex C): l'orientació EXIF.*
+*Vegeu l\'annex C: l'orientació EXIF.*
 
 **2. Caixes dins dels límits (§6.2).** Les 43.142 caixes tenen amplada i alçada positives i són completament dins la seva imatge. La més propera a una vora en queda a 268,5 px: les peces (i el tauler) no toquen mai les vores de la foto. També hem vist que 32.226 caixes tenen coordenades amb mig píxel (totes són múltiples de 0,5), així que treballarem sempre amb coordenades reals, sense arrodonir-les.
 
@@ -314,7 +314,7 @@ s = min(W'/W, H'/H)                     (factor d'escala comú)
 
 on `px` i `py` són els marges a l'esquerra i a dalt, i `sx`, `sy` són els factors efectius després d'arrodonir la mida escalada a píxels sencers (en la pràctica, `sx ≈ sy ≈ s`). Tot el que cal per anar i tornar es guarda en un objecte `Transformacio` de `CODI/dades/coordenades.py`: és el **registre de la transformació** que demana l'enunciat, i ens permetrà portar les prediccions dels models a l'original abans d'avaluar-les. Per exemple, una foto de 3.024 px reduïda a 640 × 640 té `sx = sy = 0,2116` i cap marge, mentre que reduïda a 640 × 480 té `sx = sy = 0,1587` i un marge de 80 px a cada costat.
 
-*Per entendre-ho (annex C): transformar coordenades en redimensionar.*
+*Vegeu l\'annex C: transformar coordenades en redimensionar.*
 
 Hem aplicat l'anada i la tornada a les **43.142 caixes**, cadascuna amb la mida real de la seva imatge, i a les seves cantonades, per a quatre mides de destí. El criteri d'acceptació era un error inferior a 10⁻⁶ px:
 
@@ -355,7 +355,7 @@ El classificador rep el **retall** d'una sola peça. Hem extret un retall per a 
 
 Els retalls es fan **després de partir**: cada retall hereta la partició de la seva foto segons el manifest oficial. Hem comprovat que hi ha exactament un retall per caixa, que cada retall és a la partició de la seva imatge, que cap grup no queda repartit i que les 12 classes són a totes tres particions (§1.5). La funció de retall accepta **qualsevol caixa**, de manera que a l'etapa 5 l'aplicarem tal qual a les caixes del detector.
 
-*Per entendre-ho (annex C): INTER_AREA.*
+*Vegeu l\'annex C: INTER_AREA.*
 
 **Per què un marge del 10 %** (§1.3). Hem comparat visualment retalls amb marges de 0, 5, 10 i 20 % i hem mesurat, en 300 imatges de train, quina fracció del retall queda coberta per caixes d'altres peces:
 
@@ -397,9 +397,9 @@ Hem dissenyat una CNN petita i l'hem entrenada **des de zero** (sense pesos pree
 
 En total té **99.228 paràmetres**. Cada bloc divideix la mida espacial per 2 i duplica el nombre de filtres: les primeres capes responen a vores i colors, i les últimes a parts de peça. La **mitjana global** (*global average pooling*) resumeix cada un dels 128 mapes finals en un sol número; així la xarxa té pocs paràmetres (menys risc de sobreajust) i la mateixa arquitectura serveix per a 64 i 96 px.
 
-*Per entendre-ho (annex C): què és una CNN.*
+*Vegeu l\'annex C: què és una CNN.*
 
-*Per entendre-ho (annex C): batch normalization.*
+*Vegeu l\'annex C: batch normalization.*
 
 **Per què aquesta mida de xarxa.** Hem mesurat el temps d'un pas d'entrenament amb un lot de 128 retalls de 96 px per a aquesta xarxa i per a una amb el doble de filtres a cada bloc (§2.2): la petita necessita 0,537 s per lot (≈ 2,1 min per època de train estimats) i la gran, amb 391.980 paràmetres, 1,302 s per lot (≈ 5,1 min). Hem triat la petita perquè la fase 2B requereix diverses comparacions controlades i tot s'entrena a CPU. Les corbes (secció 5.1) mostren que té capacitat de sobres: arriba al 99,8 % d'accuracy a train.
 
@@ -416,9 +416,9 @@ Aquesta és la **configuració de referència** amb què compararem les modifica
 | Selecció del checkpoint | millor macro-F1 de validació |
 | Llavor | 42 (pesos inicials i ordre dels lots); algorismes deterministes de PyTorch |
 
-*Per entendre-ho (annex C): la funció de pèrdua (entropia creuada).*
+*Vegeu l\'annex C: la funció de pèrdua (entropia creuada).*
 
-*Per entendre-ho (annex C): la macro-F1.*
+*Vegeu l\'annex C: la macro-F1.*
 
 Hem guardat el checkpoint de la millor època a `RESULTATS/models/cnn_base_96px.pt`, i al costat un JSON amb la configuració completa (arquitectura, preprocessament amb la mida, el marge i la normalització, paràmetres d'entrenament, millor època i mètriques de validació), de manera que l'etapa 5 pugui reproduir exactament el preprocessament. L'historial per època és a `RESULTATS/historials/cnn_base_96px.csv`.
 
@@ -435,9 +435,9 @@ A la fase 2A vam veure que la macro-F1 de validació oscil·lava molt d'una èpo
 | Model que s'avalua | millor època de validació | model final (última època) | no triem pics de validació |
 | Llavors | 42 | 42 i 43 | mesurar quant canvia el resultat només per l'atzar |
 
-*Per entendre-ho (annex C): taxa d'aprenentatge decreixent (cosinus).*
+*Vegeu l\'annex C: taxa d'aprenentatge decreixent (cosinus).*
 
-*Per entendre-ho (annex C): llavors, soroll d'entrenament i comparació aparellada.*
+*Vegeu l\'annex C: llavors, soroll d'entrenament i comparació aparellada.*
 
 Amb aquest protocol hem entrenat sis configuracions. Cadascuna canvia **una sola cosa** respecte a la seva referència (§4.2):
 
@@ -450,9 +450,9 @@ Amb aquest protocol hem entrenat sis configuracions. Cadascuna canvia **una sola
 | `pesos_64` | pèrdua ponderada amb pesos N / (12 · n_c) calculats amb train | desequilibri 10:1 entre peons i dames |
 | `base_96` | retalls de 96 px | triar la resolució amb el protocol estable |
 
-*Per entendre-ho (annex C): augmentació de dades.*
+*Vegeu l\'annex C: augmentació de dades.*
 
-*Per entendre-ho (annex C): pèrdua ponderada.*
+*Vegeu l\'annex C: pèrdua ponderada.*
 
 ![Retalls de train de 64 px, un per classe: originals (primera fila), dues mostres de l'augmentació (files 2 i 3) i augmentació amb esborrat aleatori (fila 4).](RESULTATS/figures/cnn_2B_augmentacio_exemples.png)
 
@@ -484,7 +484,7 @@ Així cada grup aporta imatges de tot el seu rang de densitats. Etiquetant cada 
 
 ![Distribució del nombre de peces a validació amb les imatges de la mostra marcades per grup, i les 20 imatges de la mostra.](RESULTATS/figures/tauler_mostra_val.png)
 
-*Per entendre-ho (annex C): mostreig estratificat.*
+*Vegeu l\'annex C: mostreig estratificat.*
 
 ### Reducció a 640 px i registre de l'escala
 
@@ -502,7 +502,7 @@ El color sí que serveix per **seleccionar regions candidates**. Amb una retropr
 
 ![Retroprojecció de l'histograma de to i saturació del tauler sobre la imatge (V18 i V07) i píxels seleccionats com a «color de tauler».](RESULTATS/figures/tauler_retroprojeccio_color.png)
 
-*Per entendre-ho (annex C): histograma i retroprojecció.*
+*Vegeu l\'annex C: histograma i retroprojecció.*
 
 ### Vores i línies: Canny i Hough
 
@@ -518,7 +518,7 @@ Sobre la imatge en gris apliquem un **suavitzat gaussià** i el detector de vore
 
 Sense suavitzat, Canny marca la textura de les peces, els punts i les lletres del marc i vores irregulars, i Hough troba 6,6 vegades més línies candidates que amb σ = 1,5. Amb σ = 3 en queden poques, però les vores de les caselles es trenquen a prop de les peces i la doble línia del marc s'ajunta. Hem fet servir σ = 1,5, un compromís entre els dos extrems, i l'hem mantingut a la configuració inicial (més avall expliquem per què no hem ajustat aquests paràmetres).
 
-*Per entendre-ho (annex C): el detector de Canny i el suavitzat.*
+*Vegeu l\'annex C: el detector de Canny i el suavitzat.*
 
 Després apliquem la **transformada de Hough** (1 px i 0,5° de resolució, mínim de 80 vots) amb una **supressió de no-màxims**, perquè la doble línia del marc genera moltes rectes gairebé iguals, i ens quedem amb les 60 millors. Finalment les **agrupem en dues famílies** per orientació amb k-means (k = 2) sobre l'angle doblat (§3.3).
 
@@ -526,9 +526,9 @@ Després apliquem la **transformada de Hough** (1 px i 0,5° de resolució, mín
 
 Hough troba les línies de la quadrícula i les del marc, però també les vores de la taula, els quadres de la moqueta i, en taulers plens, alineacions de peces. Les dues famílies **no són perpendiculars** a la imatge: l'angle entre les seves orientacions mitjanes va de 54° (V18, perspectiva molt forta) a 81° (V14). Dins de cada família, l'angle varia uns 10–20° en les imatges netes i fins a 50–60° quan s'hi barregen línies del fons. Per tant, no podem agrupar exigint línies paral·leles ni famílies perpendiculars.
 
-*Per entendre-ho (annex C): la transformada de Hough.*
+*Vegeu l\'annex C: la transformada de Hough.*
 
-*Per entendre-ho (annex C): perspectiva i punt de fuga.*
+*Vegeu l\'annex C: perspectiva i punt de fuga.*
 
 ### Primer quadrilàter: criteri de regularitat i homografia
 
@@ -555,7 +555,7 @@ Hem comprovat també el pas a l'original (§3.4): portem les quatre cantonades a
 
 ![Cantonades portades a l'original de V08 i vista rectificada des de la còpia de 640 px i des de l'original.](RESULTATS/figures/tauler_cantonades_original.png)
 
-*Per entendre-ho (annex C): la homografia.*
+*Vegeu l\'annex C: la homografia.*
 
 Abans de seguir, cal recordar les dificultats que va mostrar l'exploració preliminar amb aquesta cadena (§3.5), perquè són les que han guiat la variant:
 
@@ -594,9 +594,9 @@ Les **peces** afegeixen vores fora de les línies (a V18 hi ha pics secundaris e
 
 A l'espectre 2D es veu el mateix: a la foto original, l'energia s'escampa en dues direccions inclinades (les dues famílies de línies, convergents); a la vista rectificada es concentra als eixos, a ±8 cicles, i a les diagonals (±4, ±4), que és la signatura d'un damer de 8 × 8.
 
-*Per entendre-ho (annex C): perfil de projecció.*
+*Vegeu l\'annex C: perfil de projecció.*
 
-*Per entendre-ho (annex C): transformada de Fourier i periodicitat.*
+*Vegeu l\'annex C: transformada de Fourier i periodicitat.*
 
 Aquest últim punt és clau per a la pregunta de l'enunciat sobre si la periodicitat ajuda a comparar candidats. Un quadrilàter desplaçat una casella continua tenint línies cada 64 px: la periodicitat és gairebé igual, només canvia la fase. Ho hem comprovat a la mostra (§5.4): comparant el quadrilàter triat per la variant amb els seus 8 veïns desplaçats una casella, **el triat només és el més periòdic a 5 de 20 imatges**. La periodicitat sí que baixa amb errors grossos (el quadrilàter inicial de V17, que salta a la moqueta, té una periodicitat de 0,173, la més baixa), però la moqueta també és un damer i un tauler correcte amb moltes peces pot ser poc periòdic (V06, 0,275). Per tant, no la fem servir ni com a prova d'haver trobat el tauler ni com a criteri de tria.
 
@@ -617,7 +617,7 @@ A l'exemple de V03, el quadrilàter de la configuració inicial té l'última fi
 
 Fem servir el **valor absolut** perquè no sabem si la casella de la cantonada que hem triat com a primera és fosca o clara (depèn de l'orientació de la foto): un damer en fase o en contrafase és igual de bo. El desplaçament d'una casella ataca directament l'error típic de la inicial, i les 5 hipòtesis per família donen marge per als casos en què la millor sèrie 1D és d'una altra part de l'escena.
 
-*Per entendre-ho (annex C): correlació amb un patró (ajust de plantilla).*
+*Vegeu l\'annex C: correlació amb un patró (ajust de plantilla).*
 
 Hem considerat dues alternatives i les hem descartat amb la mostra de validació (§5.3 i §5.5):
 
@@ -673,7 +673,7 @@ A 640 px una peça encara es veu, però les peces estan molt juntes (fins a 32 p
 - En adaptar-lo a una classe, Ultralytics substitueix el cap de classificació de 80 classes per un d'1 classe: es transfereixen 493 dels 499 tensors de pesos, i els 6 restants (els que depenen del nombre de classes) comencen a l'atzar.
 - Hem triat **YOLO11 i no YOLO26** (la família més nova de la mateixa versió) perquè YOLO26 està pensat per funcionar sense NMS, i l'enunciat ens demana triar amb validació els paràmetres de la NMS. Hem triat la variant ***s*** i no la *n*, més petita, per tenir més capacitat amb peces petites i juntes; a 1024 px la *s* cabia en una T4 dins de l'hora que ens havíem fixat.
 
-*Per entendre-ho (annex C): *fine-tuning* (ajust fi) d'un detector preentrenat.*
+*Vegeu l'annex C:* fine-tuning *(ajust fi) d'un detector preentrenat.*
 
 ### Configuració d'entrenament
 
@@ -694,7 +694,7 @@ Tots els valors surten d'`RESULTATS/deteccio/entrenament/args.yaml`, que Ultraly
 
 Les **augmentacions** són les per defecte d'Ultralytics 8.4.239, sense tocar-ne cap: mosaic de 4 imatges (probabilitat 1), translació del 10 %, escala entre 0,5× i 1,5×, volteig horitzontal (probabilitat 0,5) i variacions de to, saturació i lluminositat (0,015 / 0,7 / 0,4). No hi ha rotacions, cisallament, perspectiva, volteig vertical, *mixup*, *cutmix* ni *copy-paste*. Com que Colab té la biblioteca Albumentations instal·lada, Ultralytics també hi afegeix desenfocament, desenfocament de mediana, conversió a grisos i CLAHE, cadascun amb probabilitat 0,01.
 
-*Per entendre-ho (annex C): mosaic.*
+*Vegeu l\'annex C: mosaic.*
 
 ### Com ha anat l'entrenament
 
@@ -709,13 +709,13 @@ Les **augmentacions** són les per defecte d'Ultralytics 8.4.239, sense tocar-ne
 
 Les mètriques d'Ultralytics a val ja són gairebé perfectes a l'**època 1** (P = 0,994, R = 0,997, mAP50 = 0,999): detectar les peces amb IoU ≥ 0,5 és fàcil per a un model preentrenat. El que millora al llarg de l'entrenament és el **mAP50-95** (de 0,888 a 0,941), que exigeix caixes cada vegada més ajustades (IoU de 0,5 a 0,95). Les pèrdues de train baixen de manera gairebé contínua; les de val oscil·len, amb pics a les èpoques 3, 9, 13 i 17 que coincideixen amb caigudes del mAP50-95. Una explicació probable és que, amb la taxa d'aprenentatge encara alta, el model canvia prou d'una època a l'altra per moure l'ajust de les caixes; aquesta oscil·lació és la que ha fet que 10 èpoques seguides no superessin la 19. La pèrdua de val és més baixa que la de train (fora dels pics) perquè les imatges de train passen per mosaic i les altres augmentacions, i són més difícils que les de val.
 
-*Per entendre-ho (annex C): *early stopping* (parada anticipada) i aptitud.*
+*Vegeu l'annex C:* early stopping *(parada anticipada) i aptitud.*
 
 ### Inferència i retorn a la foto original
 
 En local (CPU), prediem amb `best.pt` sobre les **mateixes imatges exportades** de 1024 px i desfem la reducció de cada imatge amb `transformacions_yolo.json` (`CODI/deteccio/inferencia.py`). Desem totes les caixes amb confiança ≥ 0,001 a `RESULTATS/deteccio/deteccions/`, de manera que el llindar definitiu es pot triar sense tornar a executar la xarxa. La IoU de la NMS, en canvi, s'aplica dins de la predicció, i per això hem desat les prediccions de val amb sis valors diferents (0,3–0,8).
 
-*Per entendre-ho (annex C): NMS (supressió de no-màxims).*
+*Vegeu l\'annex C: NMS (supressió de no-màxims).*
 
 ### Mètriques pròpies
 
@@ -728,11 +728,11 @@ En local (CPU), prediem amb `best.pt` sobre les **mateixes imatges exportades** 
 5. Cada FP es classifica com a **duplicat** (IoU ≥ 0,5 amb una peça que ja tenia una detecció de més confiança), **mal localitzada** (IoU entre 0,1 i 0,5 amb alguna peça) o **fons** (IoU < 0,1 amb totes les peces anotades; per exemple, una peça capturada).
 6. Opcionalment calculem l'**AP@0,5** amb les mateixes deteccions i el mateix emparellament, interpolant la precisió a 101 valors de recall com fan COCO i Ultralytics.
 
-*Per entendre-ho (annex C): IoU (intersecció sobre unió).*
+*Vegeu l\'annex C: IoU (intersecció sobre unió).*
 
-*Per entendre-ho (annex C): precisió, recall i F1 en detecció.*
+*Vegeu l\'annex C: precisió, recall i F1 en detecció.*
 
-*Per entendre-ho (annex C): emparellament u a u per ordre de confiança.*
+*Vegeu l\'annex C: emparellament u a u per ordre de confiança.*
 
 ## 4.4 Integració: punt de suport, filtratge espacial, classificació i caselles
 
@@ -748,7 +748,7 @@ La base d'una peça és un disc que, vist de biaix, es veu com una el·lipse. El
 
 on f és una fracció de l'amplada de la caixa. Amb f = 0 tenim el punt mig del costat de baix, que és el que vam fer servir a l'etapa 4 per comptar què queia fora del tauler. El valor f = **0,30** l'hem triat amb validació (secció 5.8).
 
-*Per entendre-ho (annex C): el punt de suport.*
+*Vegeu l\'annex C: el punt de suport.*
 
 ### Filtratge espacial
 
@@ -757,7 +757,7 @@ El detector treballa sobre la **foto sencera**. Si li passéssim només el taule
 - un marge de **m = 0,75 caselles**;
 - **no filtrar** les imatges amb el tauler marcat com a fallada a l'etapa 3, perquè el seu quadrilàter no és fiable.
 
-*Per entendre-ho (annex C): filtratge espacial.*
+*Vegeu l\'annex C: filtratge espacial.*
 
 ### Classificació de les deteccions
 
@@ -777,7 +777,7 @@ Seguim la convenció de l'enunciat: **files 0–7 de dalt a baix i columnes 0–
    - o la peça s'ha mogut per un conflicte.
 4. **Tauler marcat com a fallada.** Construïm la matriu igualment, però amb un **avís** que la invalida sencera. També avisem quan hi ha peces amb el punt al marge (fora de la quadrícula) o peces mogudes per conflictes, perquè solen indicar un quadrilàter desplaçat. Els avisos no canvien cap resultat.
 
-*Per entendre-ho (annex C): l'assignació òptima (algorisme hongarès).*
+*Vegeu l\'annex C: l'assignació òptima (algorisme hongarès).*
 
 ### Representació i funció d'extrem a extrem
 
@@ -815,7 +815,7 @@ L'entrenament a 96 px s'ha aturat a l'època 20 per la parada anticipada; la **m
 - **La validació oscil·la molt d'una època a l'altra.** La macro-F1 de validació passa de 0,962 (època 10) a 0,855 (època 11) i torna a 0,961 (època 12). Hi veiem dues causes probables: la taxa d'aprenentatge és constant, de manera que els passos de l'optimitzador continuen sent grans al final de l'entrenament, i la validació són només 3 sessions de captura, de manera que un petit canvi del model pot fer fallar alhora molts retalls d'una mateixa sessió.
 - **Hi ha una mica de sobreajust.** A la millor època, la macro-F1 és de 0,994 a train i de 0,976 a validació. És esperable sense augmentació ni regularització.
 
-*Per entendre-ho (annex C): llegir unes corbes d'aprenentatge.*
+*Vegeu l\'annex C: llegir unes corbes d'aprenentatge.*
 
 Aquesta oscil·lació té una conseqüència metodològica. Com que triem l'època amb la millor macro-F1 de validació entre valors que pugen i baixen, el valor de validació del model triat és una mica **optimista**: hem triat un pic. Per això l'estimació honesta del rendiment serà la de test, i en comparar configuracions no donarem per bona una diferència més petita que aquesta oscil·lació.
 
@@ -831,7 +831,7 @@ Aquesta oscil·lació té una conseqüència metodològica. Com que triem l'èpo
 
 La F1 per classe va de 0,942 (cavall blanc) a 0,995 (rei blanc) (§3.2). Les classes més difícils són els **cavalls** (CB 0,942, CN 0,952), l'**alfil negre** (0,952) i les **dames** (0,970 i 0,973). Les dames són les classes minoritàries (≈ 2 % de les caixes), però no són les pitjors: en aquesta configuració, el desequilibri no sembla la causa principal dels errors.
 
-*Per entendre-ho (annex C): la matriu de confusió.*
+*Vegeu l\'annex C: la matriu de confusió.*
 
 ### Primers errors: tipus, color o tots dos
 
@@ -911,7 +911,7 @@ Què n'hem après:
 
 **Model final: `base_64` amb la llavor 42.** Són retalls de 64 px i Adam 10⁻³ amb decreixement en cosinus durant 15 èpoques, avaluant el model de l'última època, sense augmentació ni pesos de classe. A validació obté una macro-F1 de 0,9863 i una accuracy de 0,9913. Respecte a la configuració inicial de la 2A, doncs, la **modificació justificada que adoptem és la taxa d'aprenentatge decreixent amb èpoques fixes**. Les altres quatre modificacions (augmentació, esborrat aleatori, pèrdua ponderada i resolució) les hem comparat de manera controlada i no les adoptem. No hem afegit una tercera llavor: la segona millor configuració (`pesos_64`) ja empitjora la base amb la llavor 43, i cap resultat de la llavor 44 podria fer-la complir la regla.
 
-*Per entendre-ho (annex C): per què un resultat negatiu també és un resultat.*
+*Vegeu l\'annex C: per què un resultat negatiu també és un resultat.*
 
 ## 5.3 Classificador: avaluació final a test
 
@@ -1229,7 +1229,7 @@ Cap de les modificacions de la secció 5.2 ataca directament aquestes causes, co
 
 **La confiança separa bé els encerts dels errors.** El 72,8 % dels errors tenen una probabilitat de la classe predita inferior a 0,7, davant de només l'1,2 % dels encerts (§6). És una informació útil per a l'etapa 5: podrem marcar com a dubtoses les caselles amb confiança baixa en lloc d'acceptar-ne la classe a cegues.
 
-*Per entendre-ho (annex C): la confiança d'una predicció.*
+*Vegeu l\'annex C: la confiança d'una predicció.*
 
 ## 6.2 Localització del tauler
 
@@ -1391,7 +1391,7 @@ Per aquestes dues causes, **tots els components rendeixen una mica pitjor a test
 
 ## 6.6 Propagació d'errors entre etapes
 
-*Per entendre-ho (annex C): propagació d'errors en un sistema per etapes.*
+*Vegeu l\'annex C: propagació d'errors en un sistema per etapes.*
 
 La taula segueix les peces anotades a través de la cadena: quantes en queden després de cada pas i quantes se'n perden. Els recomptes són els de les seccions 5.7, 5.9 i 6.4.
 
@@ -1909,105 +1909,105 @@ Preguntes que ens pot fer el professor a la prova oral i com les respondríem. E
 
 [[SALT]]
 
-# Annex C. Per entendre-ho: conceptes clau
+# Annex C. Conceptes clau
 
-Aquests requadres expliquen amb paraules senzilles els conceptes que fem servir al llarg de l'informe. Els hem tret del text principal perquè no l'allarguin; al text, cada concepte té una referència a aquest annex. Estan ordenats per la secció on apareixen.
+Aquestes explicacions descriuen amb paraules senzilles els conceptes que fem servir al llarg de l'informe. Els hem tret del text principal perquè no l'allarguin; al text, cada concepte té una referència a aquest annex. Estan ordenats per la secció on apareixen.
 
 ## C · 1. Objectiu i sistema proposat
 
-> **Per entendre-ho · per què separem detecció i classificació.** Podríem entrenar un únic detector de 12 classes, però l'enunciat ens demana separar-ho: un detector genèric que només diu «aquí hi ha una peça» i una CNN que decideix quina peça és a partir del retall. Així podem mesurar on es produeix cada error (detecció, filtrat, classificació o casella) i entendre millor el sistema.
+**Per què separem detecció i classificació.** Podríem entrenar un únic detector de 12 classes, però l'enunciat ens demana separar-ho: un detector genèric que només diu «aquí hi ha una peça» i una CNN que decideix quina peça és a partir del retall. Així podem mesurar on es produeix cada error (detecció, filtrat, classificació o casella) i entendre millor el sistema.
 
 ## C · 2. Dades i protocol
 
-> **Per entendre-ho · el format COCO.** Un fitxer COCO JSON té tres llistes relacionades per identificadors: `images` (una entrada per foto, amb `id`, nom de fitxer i mida), `categories` (les classes) i `annotations` (una entrada per caixa, amb l'`image_id` de la foto a què pertany, el `category_id` de la classe i la caixa `bbox = [x, y, amplada, alçada]`). L'origen de coordenades és la cantonada superior esquerra de la imatge i els valors són en píxels.
+**El format COCO.** Un fitxer COCO JSON té tres llistes relacionades per identificadors: `images` (una entrada per foto, amb `id`, nom de fitxer i mida), `categories` (les classes) i `annotations` (una entrada per caixa, amb l'`image_id` de la foto a què pertany, el `category_id` de la classe i la caixa `bbox = [x, y, amplada, alçada]`). L'origen de coordenades és la cantonada superior esquerra de la imatge i els valors són en píxels.
 
-> **Per entendre-ho · per què les etiquetes han d'anar de 0 a 11.** Una xarxa de classificació té una sortida per classe, i la funció de pèrdua de PyTorch (`CrossEntropyLoss`) interpreta l'etiqueta de cada exemple com la **posició** de la sortida correcta: 0 és la primera, 11 la dotzena. Si féssim servir directament els ids del JSON (1–12), necessitaríem 13 sortides i la sortida 0 no veuria mai cap exemple. Restant 1 a cada id i excloent la categoria buida, les 12 classes ocupen exactament les posicions 0–11.
+**Per què les etiquetes han d'anar de 0 a 11.** Una xarxa de classificació té una sortida per classe, i la funció de pèrdua de PyTorch (`CrossEntropyLoss`) interpreta l'etiqueta de cada exemple com la **posició** de la sortida correcta: 0 és la primera, 11 la dotzena. Si féssim servir directament els ids del JSON (1–12), necessitaríem 13 sortides i la sortida 0 no veuria mai cap exemple. Restant 1 a cada id i excloent la categoria buida, les 12 classes ocupen exactament les posicions 0–11.
 
-> **Per entendre-ho · per què el desequilibri importa.** Un classificador que digués sempre «peó negre» ja encertaria el 26,2 % de les vegades, i un que encertés el color i digués sempre «peó», el 51,4 %. Aprendre bé els peons ja dona una accuracy alta encara que les dames es classifiquin malament. L'**accuracy** (percentatge d'encerts) queda dominada per les classes freqüents. La **macro-F1** calcula la F1 de cada classe per separat i en fa la mitjana sense ponderar, de manera que fallar totes les dames la fa baixar tant com fallar tots els peons. Per això, a l'etapa 2 mesurarem totes dues i provarem algun tractament del desequilibri (pèrdua ponderada o mostreig).
+**Per què el desequilibri importa.** Un classificador que digués sempre «peó negre» ja encertaria el 26,2 % de les vegades, i un que encertés el color i digués sempre «peó», el 51,4 %. Aprendre bé els peons ja dona una accuracy alta encara que les dames es classifiquin malament. L'**accuracy** (percentatge d'encerts) queda dominada per les classes freqüents. La **macro-F1** calcula la F1 de cada classe per separat i en fa la mitjana sense ponderar, de manera que fallar totes les dames la fa baixar tant com fallar tots els peons. Per això, a l'etapa 2 mesurarem totes dues i provarem algun tractament del desequilibri (pèrdua ponderada o mostreig).
 
-> **Per entendre-ho · relació d'aspecte i marges (padding).** La relació d'aspecte és la proporció entre l'alçada i l'amplada d'una imatge o d'una caixa. Si portem un rectangle de 124 × 200 px a 96 × 96 escalant cada eix per separat, l'eix vertical es redueix més que l'horitzontal i la peça queda més ampla i baixa del que és. L'alternativa és escalar els dos eixos pel mateix factor (el que fa cabre el costat llarg) i omplir l'espai que sobra amb un color neutre: la peça queda més petita, però amb la forma real.
+**Relació d'aspecte i marges (padding).** La relació d'aspecte és la proporció entre l'alçada i l'amplada d'una imatge o d'una caixa. Si portem un rectangle de 124 × 200 px a 96 × 96 escalant cada eix per separat, l'eix vertical es redueix més que l'horitzontal i la peça queda més ampla i baixa del que és. L'alternativa és escalar els dos eixos pel mateix factor (el que fa cabre el costat llarg) i omplir l'espai que sobra amb un color neutre: la peça queda més petita, però amb la forma real.
 
-> **Per entendre-ho · fuita de dades (data leakage).** Hi ha fuita de dades quan informació del conjunt de test «s'escola» a l'entrenament. El model no fa trampa conscientment, però si ha vist pràcticament la mateixa imatge durant l'entrenament, la seva nota a test ja no mesura com es comportarà amb dades noves. Separar per grups és la manera d'evitar-ho en aquest dataset.
+**Fuita de dades (data leakage).** Hi ha fuita de dades quan informació del conjunt de test «s'escola» a l'entrenament. El model no fa trampa conscientment, però si ha vist pràcticament la mateixa imatge durant l'entrenament, la seva nota a test ja no mesura com es comportarà amb dades noves. Separar per grups és la manera d'evitar-ho en aquest dataset.
 
-> **Per entendre-ho · MD5 i dHash.** L'MD5 és una empremta del fitxer: si canvia un sol byte, canvia completament, de manera que només detecta còpies exactes. El dHash, en canvi, resumeix l'*aspecte* de la imatge: la reduïm a 9 × 8 píxels en gris i, per a cada píxel, anotem un 1 si és més clar que el del costat i un 0 si no. Obtenim 64 bits. Dues fotos gairebé iguals (encara que tinguin una altra compressió o mida) donen hashos amb pocs bits diferents. Aquest nombre de bits diferents és la **distància de Hamming**: 0 vol dir pràcticament iguals i ~32 vol dir sense relació.
+**MD5 i dHash.** L'MD5 és una empremta del fitxer: si canvia un sol byte, canvia completament, de manera que només detecta còpies exactes. El dHash, en canvi, resumeix l'*aspecte* de la imatge: la reduïm a 9 × 8 píxels en gris i, per a cada píxel, anotem un 1 si és més clar que el del costat i un 0 si no. Obtenim 64 bits. Dues fotos gairebé iguals (encara que tinguin una altra compressió o mida) donen hashos amb pocs bits diferents. Aquest nombre de bits diferents és la **distància de Hamming**: 0 vol dir pràcticament iguals i ~32 vol dir sense relació.
 
 ## C · 3. Preprocessat i resolució
 
-> **Per entendre-ho · l'orientació EXIF.** Els mòbils guarden la foto tal com la capta el sensor i hi afegeixen una etiqueta EXIF d'**orientació** que diu, per exemple, «gira-la 90° per mostrar-la». Algunes biblioteques apliquen aquest gir en llegir la imatge (OpenCV, per defecte) i d'altres no (PIL). Si les anotacions s'haguessin fet sobre la imatge girada i nosaltres la llegíssim sense girar, totes les caixes quedarien fora de lloc. En el nostre dataset no hi ha cap etiqueta EXIF, de manera que aquest risc no existeix.
+**L'orientació EXIF.** Els mòbils guarden la foto tal com la capta el sensor i hi afegeixen una etiqueta EXIF d'**orientació** que diu, per exemple, «gira-la 90° per mostrar-la». Algunes biblioteques apliquen aquest gir en llegir la imatge (OpenCV, per defecte) i d'altres no (PIL). Si les anotacions s'haguessin fet sobre la imatge girada i nosaltres la llegíssim sense girar, totes les caixes quedarien fora de lloc. En el nostre dataset no hi ha cap etiqueta EXIF, de manera que aquest risc no existeix.
 
-> **Per entendre-ho · transformar coordenades en redimensionar.** Una caixa és només un parell de punts (cantonada superior esquerra i dimensions). Si encongim la imatge a la meitat, tots els punts s'apropen a l'origen a la meitat de distància i les dimensions es redueixen a la meitat: és una multiplicació pel factor d'escala. Si després enganxem la imatge reduïda deixant un marge de 80 px a l'esquerra, tots els punts es desplacen 80 px a la dreta: és una suma. Desfer-ho és fer les operacions inverses en ordre invers: restar el marge i dividir pel factor.
+**Transformar coordenades en redimensionar.** Una caixa és només un parell de punts (cantonada superior esquerra i dimensions). Si encongim la imatge a la meitat, tots els punts s'apropen a l'origen a la meitat de distància i les dimensions es redueixen a la meitat: és una multiplicació pel factor d'escala. Si després enganxem la imatge reduïda deixant un marge de 80 px a l'esquerra, tots els punts es desplacen 80 px a la dreta: és una suma. Desfer-ho és fer les operacions inverses en ordre invers: restar el marge i dividir pel factor.
 
 ## C · 4. Mètodes
 
-> **Per entendre-ho · INTER_AREA.** Quan reduïm una imatge, cada píxel nou correspon a diversos píxels de l'original. Els mètodes d'interpolació més simples (veí més proper, bilineal) només miren uns pocs d'aquests píxels i poden produir *aliasing*: patrons falsos o vores dentades, sobretot en detalls fins com la creu del rei. `INTER_AREA` fa la mitjana de tots els píxels de l'original que cauen dins cada píxel nou, que és el que recomana OpenCV per reduir.
+**INTER_AREA.** Quan reduïm una imatge, cada píxel nou correspon a diversos píxels de l'original. Els mètodes d'interpolació més simples (veí més proper, bilineal) només miren uns pocs d'aquests píxels i poden produir *aliasing*: patrons falsos o vores dentades, sobretot en detalls fins com la creu del rei. `INTER_AREA` fa la mitjana de tots els píxels de l'original que cauen dins cada píxel nou, que és el que recomana OpenCV per reduir.
 
-> **Per entendre-ho · què és una CNN.** Una xarxa convolucional aplica a la imatge uns **filtres** petits (aquí de 3 × 3 píxels) que llisquen per tota la imatge i en cada posició calculen una suma ponderada dels píxels veïns. Els pesos dels filtres no els dissenyem nosaltres: la xarxa els **aprèn** durant l'entrenament. Com que el mateix filtre s'aplica a tot arreu, la xarxa detecta un patró (una vora, una corba, la crin d'un cavall) sigui on sigui dins el retall. Entre bloc i bloc, el *max pooling* es queda el valor màxim de cada finestra de 2 × 2: redueix la mida a la meitat i fa que les capes següents «vegin» una zona més gran de la imatge. La ReLU (posar a zero els valors negatius) és la no-linealitat que permet a la xarxa combinar els patrons en formes cada vegada més complexes.
+**Què és una CNN.** Una xarxa convolucional aplica a la imatge uns **filtres** petits (aquí de 3 × 3 píxels) que llisquen per tota la imatge i en cada posició calculen una suma ponderada dels píxels veïns. Els pesos dels filtres no els dissenyem nosaltres: la xarxa els **aprèn** durant l'entrenament. Com que el mateix filtre s'aplica a tot arreu, la xarxa detecta un patró (una vora, una corba, la crin d'un cavall) sigui on sigui dins el retall. Entre bloc i bloc, el *max pooling* es queda el valor màxim de cada finestra de 2 × 2: redueix la mida a la meitat i fa que les capes següents «vegin» una zona més gran de la imatge. La ReLU (posar a zero els valors negatius) és la no-linealitat que permet a la xarxa combinar els patrons en formes cada vegada més complexes.
 
-> **Per entendre-ho · batch normalization.** Durant l'entrenament, la distribució de les sortides de cada capa canvia contínuament perquè els pesos de les capes anteriors canvien. La BatchNorm normalitza cada canal amb la mitjana i la desviació **del lot** actual i després hi aplica una escala i un desplaçament que també s'aprenen. Això fa l'entrenament més estable i permet taxes d'aprenentatge més altes. Té un detall important: durant l'entrenament fa servir les estadístiques del lot, però en avaluar fa servir unes mitjanes acumulades durant l'entrenament; per això cal posar el model en mode avaluació (`model.eval()`) abans de predir. Com que la BatchNorm ja aprèn un desplaçament, les convolucions que la precedeixen no porten biaix.
+**Batch normalization.** Durant l'entrenament, la distribució de les sortides de cada capa canvia contínuament perquè els pesos de les capes anteriors canvien. La BatchNorm normalitza cada canal amb la mitjana i la desviació **del lot** actual i després hi aplica una escala i un desplaçament que també s'aprenen. Això fa l'entrenament més estable i permet taxes d'aprenentatge més altes. Té un detall important: durant l'entrenament fa servir les estadístiques del lot, però en avaluar fa servir unes mitjanes acumulades durant l'entrenament; per això cal posar el model en mode avaluació (`model.eval()`) abans de predir. Com que la BatchNorm ja aprèn un desplaçament, les convolucions que la precedeixen no porten biaix.
 
-> **Per entendre-ho · la funció de pèrdua (entropia creuada).** La xarxa dona 12 puntuacions (*logits*) i la **softmax** les converteix en 12 probabilitats que sumen 1. L'entropia creuada val −log(p), on p és la probabilitat que la xarxa ha donat a la classe **correcta**: si p = 0,99, la pèrdua és 0,01; si p = 0,5, és 0,69; si p = 0,01, és 4,6. Per tant, no només penalitza equivocar-se, sinó també encertar amb poca seguretat. Entrenar és ajustar els pesos (amb l'optimitzador Adam, a partir dels gradients) per fer baixar la pèrdua mitjana de train.
+**La funció de pèrdua (entropia creuada).** La xarxa dona 12 puntuacions (*logits*) i la **softmax** les converteix en 12 probabilitats que sumen 1. L'entropia creuada val −log(p), on p és la probabilitat que la xarxa ha donat a la classe **correcta**: si p = 0,99, la pèrdua és 0,01; si p = 0,5, és 0,69; si p = 0,01, és 4,6. Per tant, no només penalitza equivocar-se, sinó també encertar amb poca seguretat. Entrenar és ajustar els pesos (amb l'optimitzador Adam, a partir dels gradients) per fer baixar la pèrdua mitjana de train.
 
-> **Per entendre-ho · la macro-F1.** Per a cada classe, la **precisió** és la fracció de les prediccions d'aquesta classe que són correctes i el **recall**, la fracció dels exemples d'aquesta classe que la xarxa troba. La **F1** combina totes dues (és la seva mitjana harmònica): només és alta si totes dues ho són. La **macro-F1** és la mitjana de les 12 F1 **sense ponderar per la freqüència**: fallar la meitat de les dames blanques (130 retalls a validació) la fa baixar tant com fallar la meitat dels peons blancs (1.674). Per això triem el checkpoint per macro-F1 i no per accuracy, que en un dataset on els peons són el 51 % podria millorar encara que empitjoressin les classes petites.
+**La macro-F1.** Per a cada classe, la **precisió** és la fracció de les prediccions d'aquesta classe que són correctes i el **recall**, la fracció dels exemples d'aquesta classe que la xarxa troba. La **F1** combina totes dues (és la seva mitjana harmònica): només és alta si totes dues ho són. La **macro-F1** és la mitjana de les 12 F1 **sense ponderar per la freqüència**: fallar la meitat de les dames blanques (130 retalls a validació) la fa baixar tant com fallar la meitat dels peons blancs (1.674). Per això triem el checkpoint per macro-F1 i no per accuracy, que en un dataset on els peons són el 51 % podria millorar encara que empitjoressin les classes petites.
 
-> **Per entendre-ho · taxa d'aprenentatge decreixent (cosinus).** La taxa d'aprenentatge és la mida de cada pas que fa l'optimitzador. Si es manté gran fins al final, els pesos continuen saltant d'una època a l'altra i el resultat depèn de l'època exacta en què parem. Amb el decreixement en cosinus, la taxa val 10⁻³ · ½ · (1 + cos(π t / T)), on t és el lot actual i T el total de lots: comença a 10⁻³, baixa a poc a poc i a les últimes èpoques és tan petita que els pesos gairebé no es mouen. Així el model final és estable i no cal triar cap època amb validació.
+**Taxa d'aprenentatge decreixent (cosinus).** La taxa d'aprenentatge és la mida de cada pas que fa l'optimitzador. Si es manté gran fins al final, els pesos continuen saltant d'una època a l'altra i el resultat depèn de l'època exacta en què parem. Amb el decreixement en cosinus, la taxa val 10⁻³ · ½ · (1 + cos(π t / T)), on t és el lot actual i T el total de lots: comença a 10⁻³, baixa a poc a poc i a les últimes èpoques és tan petita que els pesos gairebé no es mouen. Així el model final és estable i no cal triar cap època amb validació.
 
-> **Per entendre-ho · llavors, soroll d'entrenament i comparació aparellada.** La llavor fixa els pesos inicials i l'ordre en què la xarxa veu els lots. Dues llavors diferents donen dos models una mica diferents amb la mateixa configuració: aquesta diferència és el **soroll d'entrenament**, i cap diferència entre configuracions més petita que ell és fiable. En una **comparació aparellada**, comparem dues configuracions amb la **mateixa llavor**: comencen amb els mateixos pesos i veuen els lots en el mateix ordre, de manera que la diferència és deguda al canvi i no a l'atzar. Si el canvi és bo, ho ha de ser amb totes les llavors.
+**Llavors, soroll d'entrenament i comparació aparellada.** La llavor fixa els pesos inicials i l'ordre en què la xarxa veu els lots. Dues llavors diferents donen dos models una mica diferents amb la mateixa configuració: aquesta diferència és el **soroll d'entrenament**, i cap diferència entre configuracions més petita que ell és fiable. En una **comparació aparellada**, comparem dues configuracions amb la **mateixa llavor**: comencen amb els mateixos pesos i veuen els lots en el mateix ordre, de manera que la diferència és deguda al canvi i no a l'atzar. Si el canvi és bo, ho ha de ser amb totes les llavors.
 
-> **Per entendre-ho · augmentació de dades.** Consisteix a mostrar a la xarxa, a cada època, versions lleugerament modificades dels retalls de train (en mirall, una mica desplaçats o ampliats, més clars o més foscos). La xarxa veu més varietat i no pot memoritzar cada exemple, cosa que redueix el sobreajust. Les transformacions han de conservar la classe: una peça en mirall continua sent la mateixa peça, però no l'hem girada cap per avall (no passa mai a les fotos) ni li hem canviat el to (el color forma part de la classe). L'augmentació només s'aplica a train; validació i test es veuen sempre sense modificar. L'**esborrat aleatori** (*random erasing*) tapa un rectangle petit del retall amb gris, com quan una peça veïna en tapa una part.
+**Augmentació de dades.** Consisteix a mostrar a la xarxa, a cada època, versions lleugerament modificades dels retalls de train (en mirall, una mica desplaçats o ampliats, més clars o més foscos). La xarxa veu més varietat i no pot memoritzar cada exemple, cosa que redueix el sobreajust. Les transformacions han de conservar la classe: una peça en mirall continua sent la mateixa peça, però no l'hem girada cap per avall (no passa mai a les fotos) ni li hem canviat el to (el color forma part de la classe). L'augmentació només s'aplica a train; validació i test es veuen sempre sense modificar. L'**esborrat aleatori** (*random erasing*) tapa un rectangle petit del retall amb gris, com quan una peça veïna en tapa una part.
 
-> **Per entendre-ho · pèrdua ponderada.** Amb l'entropia creuada normal, cada retall pesa igual, i com que la meitat dels retalls són peons, la xarxa «s'esforça» sobretot a encertar peons. Amb la pèrdua ponderada multipliquem la pèrdua de cada retall per un pes que depèn de la seva classe, N / (12 · n_c), on n_c és el nombre de retalls de la classe a train: la dama negra (774 retalls) pesa 3,20 i el peó negre (7.804), 0,32. Així, totes les classes contribueixen igual a la pèrdua total.
+**Pèrdua ponderada.** Amb l'entropia creuada normal, cada retall pesa igual, i com que la meitat dels retalls són peons, la xarxa «s'esforça» sobretot a encertar peons. Amb la pèrdua ponderada multipliquem la pèrdua de cada retall per un pes que depèn de la seva classe, N / (12 · n_c), on n_c és el nombre de retalls de la classe a train: la dama negra (774 retalls) pesa 3,20 i el peó negre (7.804), 0,32. Així, totes les classes contribueixen igual a la pèrdua total.
 
-> **Per entendre-ho · mostreig estratificat.** Si triéssim 20 imatges completament a l'atzar, per mala sort podríem acabar amb gairebé totes d'un sol grup o de densitats semblants. En el mostreig estratificat dividim primer la població en estrats (aquí, grup i franja de nombre de peces) i triem dins de cada estrat. La mostra continua sent aleatòria dins de cada estrat, però cobreix per construcció totes les situacions que ens interessen.
+**Mostreig estratificat.** Si triéssim 20 imatges completament a l'atzar, per mala sort podríem acabar amb gairebé totes d'un sol grup o de densitats semblants. En el mostreig estratificat dividim primer la població en estrats (aquí, grup i franja de nombre de peces) i triem dins de cada estrat. La mostra continua sent aleatòria dins de cada estrat, però cobreix per construcció totes les situacions que ens interessen.
 
-> **Per entendre-ho · histograma i retroprojecció.** L'histograma d'una imatge compta quants píxels hi ha de cada valor (de 0 a 255 en gris, o per a cada combinació de to i saturació en color). Perd tota la informació de posició: si barregem els píxels d'una foto a l'atzar, l'histograma no canvia. La **retroprojecció** fa el camí invers: a partir de l'histograma d'una regió de referència, dona a cada píxel de la imatge un valor proporcional a com de freqüent és el seu color en aquella regió. El resultat és un mapa de «semblança de color», no una forma.
+**Histograma i retroprojecció.** L'histograma d'una imatge compta quants píxels hi ha de cada valor (de 0 a 255 en gris, o per a cada combinació de to i saturació en color). Perd tota la informació de posició: si barregem els píxels d'una foto a l'atzar, l'histograma no canvia. La **retroprojecció** fa el camí invers: a partir de l'histograma d'una regió de referència, dona a cada píxel de la imatge un valor proporcional a com de freqüent és el seu color en aquella regió. El resultat és un mapa de «semblança de color», no una forma.
 
-> **Per entendre-ho · el detector de Canny i el suavitzat.** Una vora és un lloc on la intensitat canvia bruscament, és a dir, on el **gradient** és gran. Canny calcula el gradient, es queda només amb els màxims locals en la direcció del gradient (vores d'un píxel de gruix) i aplica una **histèresi** amb dos llindars: un píxel amb gradient per sobre del llindar alt és vora, i un d'intermedi només ho és si està connectat a una vora forta. El gradient amplifica el soroll i les textures fines, i per això abans suavitzem la imatge amb un filtre gaussià: és un filtre passa-baixos que fa una mitjana ponderada dels veïns, tant més ampla com més gran és σ.
+**El detector de Canny i el suavitzat.** Una vora és un lloc on la intensitat canvia bruscament, és a dir, on el **gradient** és gran. Canny calcula el gradient, es queda només amb els màxims locals en la direcció del gradient (vores d'un píxel de gruix) i aplica una **histèresi** amb dos llindars: un píxel amb gradient per sobre del llindar alt és vora, i un d'intermedi només ho és si està connectat a una vora forta. El gradient amplifica el soroll i les textures fines, i per això abans suavitzem la imatge amb un filtre gaussià: és un filtre passa-baixos que fa una mitjana ponderada dels veïns, tant més ampla com més gran és σ.
 
-> **Per entendre-ho · la transformada de Hough.** Una recta es pot escriure com `x·cos θ + y·sin θ = ρ`, on θ és l'angle de la seva normal i ρ la distància a l'origen. Per cada punt de vora hi passen infinites rectes, totes les (ρ, θ) que compleixen l'equació. Hough fa una taula (l'**acumulador**) amb una casella per a cada (ρ, θ) i cada punt de vora hi suma un **vot** a totes les rectes que hi passen. Les caselles amb molts vots són rectes amb molts punts de vora alineats, encara que estiguin interrompudes (per exemple, per una peça). La **supressió de no-màxims** evita quedar-nos amb moltes caselles veïnes que representen la mateixa recta.
+**La transformada de Hough.** Una recta es pot escriure com `x·cos θ + y·sin θ = ρ`, on θ és l'angle de la seva normal i ρ la distància a l'origen. Per cada punt de vora hi passen infinites rectes, totes les (ρ, θ) que compleixen l'equació. Hough fa una taula (l'**acumulador**) amb una casella per a cada (ρ, θ) i cada punt de vora hi suma un **vot** a totes les rectes que hi passen. Les caselles amb molts vots són rectes amb molts punts de vora alineats, encara que estiguin interrompudes (per exemple, per una peça). La **supressió de no-màxims** evita quedar-nos amb moltes caselles veïnes que representen la mateixa recta.
 
-> **Per entendre-ho · perspectiva i punt de fuga.** Les vores de les columnes del tauler són paral·leles al món real, però a la foto no: convergeixen cap a un punt, el **punt de fuga**, com les vies del tren. Per això les línies d'una mateixa família tenen angles diferents, i les caselles llunyanes es veuen més petites que les properes. Una homografia és precisament la transformació que desfà aquest efecte en un pla.
+**Perspectiva i punt de fuga.** Les vores de les columnes del tauler són paral·leles al món real, però a la foto no: convergeixen cap a un punt, el **punt de fuga**, com les vies del tren. Per això les línies d'una mateixa família tenen angles diferents, i les caselles llunyanes es veuen més petites que les properes. Una homografia és precisament la transformació que desfà aquest efecte en un pla.
 
-> **Per entendre-ho · la homografia.** Una homografia és la transformació que relaciona dues vistes d'un mateix pla. Porta cada punt (x, y) a `u = (a·x + b·y + c) / (g·x + h·y + 1)` i `v = (d·x + e·y + f) / (g·x + h·y + 1)`. Té 8 paràmetres (a–h) i cada correspondència de punts dona 2 equacions, de manera que 4 punts (les 4 cantonades del tauler i les 4 d'un quadrat) la determinen. Només és exacta per als punts del pla: per això, a la vista rectificada, les caselles queden quadrades però les peces, que sobresurten del pla, apareixen estirades.
+**La homografia.** Una homografia és la transformació que relaciona dues vistes d'un mateix pla. Porta cada punt (x, y) a `u = (a·x + b·y + c) / (g·x + h·y + 1)` i `v = (d·x + e·y + f) / (g·x + h·y + 1)`. Té 8 paràmetres (a–h) i cada correspondència de punts dona 2 equacions, de manera que 4 punts (les 4 cantonades del tauler i les 4 d'un quadrat) la determinen. Només és exacta per als punts del pla: per això, a la vista rectificada, les caselles queden quadrades però les peces, que sobresurten del pla, apareixen estirades.
 
-> **Per entendre-ho · perfil de projecció.** Un perfil de projecció resumeix una imatge en una corba: per a cada columna (o fila), sumem un valor de tots els seus píxels. Si sumem la intensitat del gradient horitzontal, les columnes on hi ha una vora vertical llarga donen un pic. En una vista rectificada del tauler, les 9 vores verticals de la quadrícula donen 9 pics equiespaiats; a la foto original, la perspectiva fa que les vores no siguin verticals ni equiespaiades i els pics es desdibuixen.
+**Perfil de projecció.** Un perfil de projecció resumeix una imatge en una corba: per a cada columna (o fila), sumem un valor de tots els seus píxels. Si sumem la intensitat del gradient horitzontal, les columnes on hi ha una vora vertical llarga donen un pic. En una vista rectificada del tauler, les 9 vores verticals de la quadrícula donen 9 pics equiespaiats; a la foto original, la perspectiva fa que les vores no siguin verticals ni equiespaiades i els pics es desdibuixen.
 
-> **Per entendre-ho · transformada de Fourier i periodicitat.** La transformada de Fourier descompon un senyal en una suma de sinusoides de diferents freqüències; el **mòdul** de cada component diu quanta energia té el senyal a aquella freqüència. Un senyal que es repeteix cada 64 px en una amplada de 512 té 8 repeticions, i per això té pics a 8 cicles per amplada i als múltiples (16, 24…), els **harmònics**, perquè els pics del perfil són estrets. Abans de calcular-la multipliquem el perfil per una **finestra de Hann**, que el porta suaument a zero als extrems i evita que el tall del senyal aparegui com a energia falsa a totes les freqüències. El mòdul no depèn de la **fase**, és a dir, de on comença el patró: dos perfils iguals però desplaçats tenen el mateix mòdul.
+**Transformada de Fourier i periodicitat.** La transformada de Fourier descompon un senyal en una suma de sinusoides de diferents freqüències; el **mòdul** de cada component diu quanta energia té el senyal a aquella freqüència. Un senyal que es repeteix cada 64 px en una amplada de 512 té 8 repeticions, i per això té pics a 8 cicles per amplada i als múltiples (16, 24…), els **harmònics**, perquè els pics del perfil són estrets. Abans de calcular-la multipliquem el perfil per una **finestra de Hann**, que el porta suaument a zero als extrems i evita que el tall del senyal aparegui com a energia falsa a totes les freqüències. El mòdul no depèn de la **fase**, és a dir, de on comença el patró: dos perfils iguals però desplaçats tenen el mateix mòdul.
 
-> **Per entendre-ho · correlació amb un patró (ajust de plantilla).** El coeficient de correlació de Pearson entre dues imatges del mateix tamany mesura si els seus píxels pugen i baixen junts: resta a cada imatge la seva mitjana, multiplica els píxels un a un, suma i divideix per les dues desviacions. Val 1 si una és una versió més clara o més contrastada de l'altra, −1 si és la inversa i 0 si no hi tenen relació. Comparar una imatge amb una **plantilla** ideal així s'anomena ajust de plantilla (*template matching*). No depèn de la il·luminació (resta la mitjana) ni del contrast (divideix per la desviació), només de la forma del patró, i a diferència de la periodicitat **sí que depèn de la fase**: un damer desplaçat mitja casella dona correlació 0.
+**Correlació amb un patró (ajust de plantilla).** El coeficient de correlació de Pearson entre dues imatges del mateix tamany mesura si els seus píxels pugen i baixen junts: resta a cada imatge la seva mitjana, multiplica els píxels un a un, suma i divideix per les dues desviacions. Val 1 si una és una versió més clara o més contrastada de l'altra, −1 si és la inversa i 0 si no hi tenen relació. Comparar una imatge amb una **plantilla** ideal així s'anomena ajust de plantilla (*template matching*). No depèn de la il·luminació (resta la mitjana) ni del contrast (divideix per la desviació), només de la forma del patró, i a diferència de la periodicitat **sí que depèn de la fase**: un damer desplaçat mitja casella dona correlació 0.
 
-> **Per entendre-ho · *fine-tuning* (ajust fi) d'un detector preentrenat.** Un detector com YOLO té una **columna vertebral** que extreu característiques de la imatge (vores, textures, formes), un **coll** que les combina a diverses escales i un **cap** que, per a cada posició d'una graella, prediu una caixa i una confiança. Les primeres capes aprenen coses que serveixen per a qualsevol foto. Per això no comencem de zero: partim dels pesos apresos amb COCO (més de 100.000 imatges) i continuem l'entrenament amb les nostres fotos, de manera que la xarxa només ha d'aprendre què és una «peça» en el nostre context. Amb 1.471 imatges de train, entrenar un detector des de zero seria molt més difícil. A diferència de l'etapa 2, aquí l'enunciat permet els pesos preentrenats, sempre que se n'indiqui la procedència i no s'hagin entrenat amb aquest mateix dataset.
+***fine-tuning* (ajust fi) d'un detector preentrenat.** Un detector com YOLO té una **columna vertebral** que extreu característiques de la imatge (vores, textures, formes), un **coll** que les combina a diverses escales i un **cap** que, per a cada posició d'una graella, prediu una caixa i una confiança. Les primeres capes aprenen coses que serveixen per a qualsevol foto. Per això no comencem de zero: partim dels pesos apresos amb COCO (més de 100.000 imatges) i continuem l'entrenament amb les nostres fotos, de manera que la xarxa només ha d'aprendre què és una «peça» en el nostre context. Amb 1.471 imatges de train, entrenar un detector des de zero seria molt més difícil. A diferència de l'etapa 2, aquí l'enunciat permet els pesos preentrenats, sempre que se n'indiqui la procedència i no s'hagin entrenat amb aquest mateix dataset.
 
-> **Per entendre-ho · mosaic.** En comptes de mostrar a la xarxa una foto sencera, se'n tallen quatre i s'enganxen en una graella de 2 × 2 amb un punt de tall a l'atzar. A cada iteració la xarxa veu més peces, a mides diferents i amb fons barrejats. Com que aquestes imatges no s'assemblen a les fotos reals (hi ha costures, taulers tallats), Ultralytics apaga el mosaic a les darreres èpoques (`close_mosaic`) perquè el model s'ajusti a fotos normals.
+**Mosaic.** En comptes de mostrar a la xarxa una foto sencera, se'n tallen quatre i s'enganxen en una graella de 2 × 2 amb un punt de tall a l'atzar. A cada iteració la xarxa veu més peces, a mides diferents i amb fons barrejats. Com que aquestes imatges no s'assemblen a les fotos reals (hi ha costures, taulers tallats), Ultralytics apaga el mosaic a les darreres èpoques (`close_mosaic`) perquè el model s'ajusti a fotos normals.
 
-> **Per entendre-ho · *early stopping* (parada anticipada) i aptitud.** Després de cada època, Ultralytics avalua el model a validació i en calcula una **aptitud** (aquí, el mAP50-95). Desa el model de millor aptitud (`best.pt`) i, si en 10 èpoques seguides (`patience`) no l'ha superada, s'atura. Així no gastem temps de GPU en èpoques que no milloren i ens quedem el millor model segons validació, no segons train. Té dos inconvenients que hem vist aquí: la decisió depèn d'una mètrica sorollosa (un pic a l'època 19 pot ser en part sort), i en aturar-se es perden les fases que havien de venir al final del calendari (la baixada de la taxa d'aprenentatge i les èpoques sense mosaic). Com que la decisió es pren amb validació, el resultat de validació de `best.pt` és lleugerament optimista; el número honest és el de test.
+***early stopping* (parada anticipada) i aptitud.** Després de cada època, Ultralytics avalua el model a validació i en calcula una **aptitud** (aquí, el mAP50-95). Desa el model de millor aptitud (`best.pt`) i, si en 10 èpoques seguides (`patience`) no l'ha superada, s'atura. Així no gastem temps de GPU en èpoques que no milloren i ens quedem el millor model segons validació, no segons train. Té dos inconvenients que hem vist aquí: la decisió depèn d'una mètrica sorollosa (un pic a l'època 19 pot ser en part sort), i en aturar-se es perden les fases que havien de venir al final del calendari (la baixada de la taxa d'aprenentatge i les èpoques sense mosaic). Com que la decisió es pren amb validació, el resultat de validació de `best.pt` és lleugerament optimista; el número honest és el de test.
 
-> **Per entendre-ho · NMS (supressió de no-màxims).** Un detector com YOLO no dona una caixa per peça sinó moltes de solapades: cada posició de la graella que veu la peça en proposa una. La NMS les ordena per confiança, es queda la millor i **elimina les que s'hi solapen amb una IoU més gran que un llindar**; després repeteix amb la següent que queda. Un llindar baix elimina més caixes: menys duplicats, però si dues peces reals estan molt juntes, també pot eliminar la caixa correcta de la segona. Un llindar alt conserva les peces juntes, però deixa passar més duplicats. És la mateixa idea que vam fer servir amb les rectes de Hough a l'etapa 3.
+**NMS (supressió de no-màxims).** Un detector com YOLO no dona una caixa per peça sinó moltes de solapades: cada posició de la graella que veu la peça en proposa una. La NMS les ordena per confiança, es queda la millor i **elimina les que s'hi solapen amb una IoU més gran que un llindar**; després repeteix amb la següent que queda. Un llindar baix elimina més caixes: menys duplicats, però si dues peces reals estan molt juntes, també pot eliminar la caixa correcta de la segona. Un llindar alt conserva les peces juntes, però deixa passar més duplicats. És la mateixa idea que vam fer servir amb les rectes de Hough a l'etapa 3.
 
-> **Per entendre-ho · IoU (intersecció sobre unió).** Per decidir si una caixa predita «encerta» una peça comparem les dues caixes: dividim l'àrea que comparteixen (intersecció) per l'àrea que ocupen entre totes dues (unió). Val 1 si coincideixen exactament i 0 si no es toquen. Amb el llindar de 0,5, una caixa de la mateixa mida que la real, desplaçada en una sola direcció, ha d'estar desplaçada menys d'un terç del seu costat. És una mesura relativa: un mateix error en píxels baixa molt més la IoU d'una caixa petita que la d'una de gran.
+**IoU (intersecció sobre unió).** Per decidir si una caixa predita «encerta» una peça comparem les dues caixes: dividim l'àrea que comparteixen (intersecció) per l'àrea que ocupen entre totes dues (unió). Val 1 si coincideixen exactament i 0 si no es toquen. Amb el llindar de 0,5, una caixa de la mateixa mida que la real, desplaçada en una sola direcció, ha d'estar desplaçada menys d'un terç del seu costat. És una mesura relativa: un mateix error en píxels baixa molt més la IoU d'una caixa petita que la d'una de gran.
 
-> **Per entendre-ho · precisió, recall i F1 en detecció.** La **precisió** (P) és la fracció de deteccions que corresponen a una peça real: TP / (TP + FP). El **recall** (R) és la fracció de peces reals que hem trobat: TP / (TP + FN). Totes dues depenen del **llindar de confiança**: si el pugem, acceptem menys deteccions, la precisió sol pujar i el recall, baixar. La **F1** = 2PR / (P + R) és la seva mitjana harmònica, i només és alta si totes dues ho són. A diferència de la classificació, aquí no hi ha «veritables negatius»: el fons no es pot comptar.
+**Precisió, recall i F1 en detecció.** La **precisió** (P) és la fracció de deteccions que corresponen a una peça real: TP / (TP + FP). El **recall** (R) és la fracció de peces reals que hem trobat: TP / (TP + FN). Totes dues depenen del **llindar de confiança**: si el pugem, acceptem menys deteccions, la precisió sol pujar i el recall, baixar. La **F1** = 2PR / (P + R) és la seva mitjana harmònica, i només és alta si totes dues ho són. A diferència de la classificació, aquí no hi ha «veritables negatius»: el fons no es pot comptar.
 
-> **Per entendre-ho · emparellament u a u per ordre de confiança.** Per comptar encerts cal decidir quina detecció correspon a cada peça. Si una peça pogués justificar totes les caixes que s'hi solapen, un detector que repetís cada caixa tres vegades tindria la mateixa precisió que un de net. Per això cada peça s'aparella com a molt amb una detecció i la detecció més segura tria primer; les altres caixes sobre la mateixa peça són **duplicats** i compten com a FP. Una conseqüència pràctica: el destí d'una detecció només depèn de les que tenen més confiança, de manera que aplicar un llindar és quedar-se amb el principi de la llista ordenada. Emparellem una sola vegada i obtenim P, R i F1 a tots els llindars (ho hem comprovat numèricament, `NOTEBOOKS/04_deteccio_peces.ipynb` §3.1).
+**Emparellament u a u per ordre de confiança.** Per comptar encerts cal decidir quina detecció correspon a cada peça. Si una peça pogués justificar totes les caixes que s'hi solapen, un detector que repetís cada caixa tres vegades tindria la mateixa precisió que un de net. Per això cada peça s'aparella com a molt amb una detecció i la detecció més segura tria primer; les altres caixes sobre la mateixa peça són **duplicats** i compten com a FP. Una conseqüència pràctica: el destí d'una detecció només depèn de les que tenen més confiança, de manera que aplicar un llindar és quedar-se amb el principi de la llista ordenada. Emparellem una sola vegada i obtenim P, R i F1 a tots els llindars (ho hem comprovat numèricament, `NOTEBOOKS/04_deteccio_peces.ipynb` §3.1).
 
-> **Per entendre-ho · el punt de suport.** Imaginem un got vist de biaix: la boca és una el·lipse, i el punt més baix de l'el·lipse és la vora de davant, no el centre. Amb la base d'una peça passa el mateix. Si la base té radi r i la càmera mira el tauler amb una elevació θ, el centre de la base queda r·sin θ per sobre del costat de baix de la caixa. Com que la base és la part més ampla de la peça, r ≈ w/2, i el desplaçament és f·w amb f = sin θ / 2. Amb una elevació d'uns 37°, f ≈ 0,30. Portant aquest punt a la vista rectificada amb la homografia, cau al mig de la casella on hi ha la peça. Amb el centre de la caixa, en canvi, cauria sobre el cos inclinat de la peça, sovint a la casella del darrere.
+**El punt de suport.** Imaginem un got vist de biaix: la boca és una el·lipse, i el punt més baix de l'el·lipse és la vora de davant, no el centre. Amb la base d'una peça passa el mateix. Si la base té radi r i la càmera mira el tauler amb una elevació θ, el centre de la base queda r·sin θ per sobre del costat de baix de la caixa. Com que la base és la part més ampla de la peça, r ≈ w/2, i el desplaçament és f·w amb f = sin θ / 2. Amb una elevació d'uns 37°, f ≈ 0,30. Portant aquest punt a la vista rectificada amb la homografia, cau al mig de la casella on hi ha la peça. Amb el centre de la caixa, en canvi, cauria sobre el cos inclinat de la peça, sovint a la casella del darrere.
 
-> **Per entendre-ho · filtratge espacial.** És un filtre que no mira la imatge: només mira *on* és cada detecció respecte del tauler. Hi ha dues raons per les quals pot fallar. Si el quadrilàter és correcte, una peça de la vora pot tenir el punt de suport just fora de la quadrícula; per això hi afegim un marge. Si el quadrilàter està desplaçat, una fila sencera de peces en joc pot quedar «fora», i el filtre la treu. Per tant, la qualitat del filtre depèn de la de l'etapa 3. L'enunciat demana comparar el **mateix detector** (mateixos pesos, mateixa NMS, mateix llindar) sense filtre i amb filtre, perquè l'única diferència entre les dues mesures sigui el filtre.
+**Filtratge espacial.** És un filtre que no mira la imatge: només mira *on* és cada detecció respecte del tauler. Hi ha dues raons per les quals pot fallar. Si el quadrilàter és correcte, una peça de la vora pot tenir el punt de suport just fora de la quadrícula; per això hi afegim un marge. Si el quadrilàter està desplaçat, una fila sencera de peces en joc pot quedar «fora», i el filtre la treu. Per tant, la qualitat del filtre depèn de la de l'etapa 3. L'enunciat demana comparar el **mateix detector** (mateixos pesos, mateixa NMS, mateix llindar) sense filtre i amb filtre, perquè l'única diferència entre les dues mesures sigui el filtre.
 
-> **Per entendre-ho · l'assignació òptima (algorisme hongarès).** Tenim N peces i 64 caselles, i volem que cada peça vagi a una casella diferent amb el mínim «cost» total; aquí el cost és la distància² de cada punt de suport al centre de la casella. Provar totes les combinacions seria impossible, però l'algorisme hongarès troba la solució òptima de manera eficient. Si no hi ha conflictes, posa cada peça a la seva casella; si n'hi ha, decideix quina peça del conflicte es mou, mirant totes les peces alhora. Té un punt feble que hem vist a les dades: no sap quina detecció és més fiable. Si una caixa errònia del detector cau a la casella d'una peça real, pot fer que sigui la peça real la que es mogui (secció 6.4).
+**L'assignació òptima (algorisme hongarès).** Tenim N peces i 64 caselles, i volem que cada peça vagi a una casella diferent amb el mínim «cost» total; aquí el cost és la distància² de cada punt de suport al centre de la casella. Provar totes les combinacions seria impossible, però l'algorisme hongarès troba la solució òptima de manera eficient. Si no hi ha conflictes, posa cada peça a la seva casella; si n'hi ha, decideix quina peça del conflicte es mou, mirant totes les peces alhora. Té un punt feble que hem vist a les dades: no sap quina detecció és més fiable. Si una caixa errònia del detector cau a la casella d'una peça real, pot fer que sigui la peça real la que es mogui (secció 6.4).
 
 ## C · 5. Experiments i resultats
 
-> **Per entendre-ho · llegir unes corbes d'aprenentatge.** Si la pèrdua de train no baixa, el model no té prou capacitat o l'entrenament està mal configurat (**subajust**). Si la de train baixa però la de validació s'estanca o puja, el model està memoritzant particularitats de train (**sobreajust**). La distància entre les dues corbes mesura com generalitza. La **parada anticipada** atura l'entrenament quan la mètrica de validació fa unes quantes èpoques que no millora, i ens quedem amb el model de la millor època.
+**Llegir unes corbes d'aprenentatge.** Si la pèrdua de train no baixa, el model no té prou capacitat o l'entrenament està mal configurat (**subajust**). Si la de train baixa però la de validació s'estanca o puja, el model està memoritzant particularitats de train (**sobreajust**). La distància entre les dues corbes mesura com generalitza. La **parada anticipada** atura l'entrenament quan la mètrica de validació fa unes quantes èpoques que no millora, i ens quedem amb el model de la millor època.
 
-> **Per entendre-ho · la matriu de confusió.** És una taula amb una fila per a cada classe real i una columna per a cada classe predita: la casella (i, j) compta quantes peces de la classe i la xarxa ha classificat com a j. Els encerts són a la diagonal. Si **normalitzem per files** (dividim cada fila pel seu total), cada fila suma 100 % i la diagonal és el **recall** de cada classe; les caselles de fora de la diagonal diuen amb quina classe es confon. Normalitzar és important amb classes desequilibrades: sense fer-ho, les files dels peons tindrien números molt més grans i amagarien els errors de les dames.
+**La matriu de confusió.** És una taula amb una fila per a cada classe real i una columna per a cada classe predita: la casella (i, j) compta quantes peces de la classe i la xarxa ha classificat com a j. Els encerts són a la diagonal. Si **normalitzem per files** (dividim cada fila pel seu total), cada fila suma 100 % i la diagonal és el **recall** de cada classe; les caselles de fora de la diagonal diuen amb quina classe es confon. Normalitzar és important amb classes desequilibrades: sense fer-ho, les files dels peons tindrien números molt més grans i amagarien els errors de les dames.
 
-> **Per entendre-ho · per què un resultat negatiu també és un resultat.** Que l'augmentació o la pèrdua ponderada no millorin no vol dir que l'experiment hagi fallat: ens diu on **no** és el límit del classificador. Si el problema fos el sobreajust, l'augmentació hauria ajudat; si fos el desequilibri, ho hauria fet la pèrdua ponderada. Com que no ho fan, i els errors són de forma (secció 6.1), sabem que per millorar caldria atacar les oclusions i les vistes difícils, no afegir més regularització.
+**Per què un resultat negatiu també és un resultat.** Que l'augmentació o la pèrdua ponderada no millorin no vol dir que l'experiment hagi fallat: ens diu on **no** és el límit del classificador. Si el problema fos el sobreajust, l'augmentació hauria ajudat; si fos el desequilibri, ho hauria fet la pèrdua ponderada. Com que no ho fan, i els errors són de forma (secció 6.1), sabem que per millorar caldria atacar les oclusions i les vistes difícils, no afegir més regularització.
 
 ## C · 6. Anàlisi d'errors
 
-> **Per entendre-ho · la confiança d'una predicció.** La softmax dona una probabilitat per a cada classe, i la de la classe predita és la **confiança** del model en la seva resposta. Un model ben calibrat té poca confiança quan s'equivoca. No és una garantia (hi ha errors amb probabilitat 0,9 o més, sobretot quan una altra peça domina el retall), però permet ordenar les prediccions de més a menys fiables.
+**La confiança d'una predicció.** La softmax dona una probabilitat per a cada classe, i la de la classe predita és la **confiança** del model en la seva resposta. Un model ben calibrat té poca confiança quan s'equivoca. No és una garantia (hi ha errors amb probabilitat 0,9 o més, sobretot quan una altra peça domina el retall), però permet ordenar les prediccions de més a menys fiables.
 
-> **Per entendre-ho · propagació d'errors en un sistema per etapes.** Cada etapa rep la sortida de l'anterior i hi afegeix els seus errors, però també n'hereta els de les etapes anteriors. Si el detector no troba una peça, la CNN no la pot classificar. Si el quadrilàter està desplaçat, el filtre pot treure peces correctes i les caselles es desplacen totes. En canvi, un error de la CNN no afecta les etapes anteriors. Per això mesurem cada etapa per separat (el detector sol, la CNN sobre deteccions emparellades) i després el sistema sencer: la diferència entre totes dues mesures diu quant hi afegeix cada pas. Una peça ben trobada però mal classificada compta dues vegades al sistema, com a FP (la peça que diem no hi és) i com a FN (la que hi és no l'hem trobada). Per això P i R baixen gairebé el mateix.
+**Propagació d'errors en un sistema per etapes.** Cada etapa rep la sortida de l'anterior i hi afegeix els seus errors, però també n'hereta els de les etapes anteriors. Si el detector no troba una peça, la CNN no la pot classificar. Si el quadrilàter està desplaçat, el filtre pot treure peces correctes i les caselles es desplacen totes. En canvi, un error de la CNN no afecta les etapes anteriors. Per això mesurem cada etapa per separat (el detector sol, la CNN sobre deteccions emparellades) i després el sistema sencer: la diferència entre totes dues mesures diu quant hi afegeix cada pas. Una peça ben trobada però mal classificada compta dues vegades al sistema, com a FP (la peça que diem no hi és) i com a FN (la que hi és no l'hem trobada). Per això P i R baixen gairebé el mateix.
 
 [[SALT]]
 

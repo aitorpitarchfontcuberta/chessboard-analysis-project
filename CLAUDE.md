@@ -51,13 +51,13 @@ ser explicado por ellos en una prueba oral individual.
   `.venv\Scripts\python -m CODI.informe.generar_informe`.
 - Idioma **catalán**, en **primera persona del plural** («hem extret», «hem decidit»), como si lo redactasen Aitor y Miquel.
 - Tono **didáctico**: primero qué hemos hecho, después por qué, después qué observamos y qué implica. Cada concepto nuevo
-  (homografía, IoU, macro-F1, batch norm…) lleva un requadre «Per entendre-ho» (líneas que empiezan por `>`).
+  (homografía, IoU, macro-F1, batch norm…) se explica en un párrafo normal que empieza por el término en negrita («**Homografia.** …»), sin título «Per entendre-ho», sin recuadros ni franjas de color.
 - Cada resultado cita su origen: `NOTEBOOKS/0N_….ipynb` §X.Y. Las figuras se insertan con `![peu](RESULTATS/figures/x.png)`.
 - Sustituir las marcas `[Pendent · Fase N]` de la fase actual por el contenido real; no dejar marcas de fases ya cerradas.
 - Actualizar la tabla «Estat del projecte» y añadir al annex B las preguntas que el profesor podría hacer sobre lo nuevo,
   con la respuesta que daríamos. Añadir al annex A los términos nuevos.
 - Markdown admitido por el generador: ver la cabecera de `CODI/informe/generar_informe.py`
-  (títulos #–####, listas de un nivel + subnivel con 3 espacios, tablas `|`, `>` requadres, imágenes, ``` código, `[[SALT]]`).
+  (títulos #–####, listas de un nivel + subnivel con 3 espacios, tablas `|`, `>` explicaciones de concepto (se generan como párrafo normal), imágenes, ``` código, `[[SALT]]`).
 
 ## Al terminar una fase
 
