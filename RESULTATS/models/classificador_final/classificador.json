@@ -1,0 +1,193 @@
+{
+  "arquitectura": {
+    "classe": "CODI.classificacio.model.CNNPeces",
+    "n_classes": 12,
+    "canals": [
+      16,
+      32,
+      64,
+      128
+    ],
+    "dropout": 0.0
+  },
+  "preprocessament": {
+    "origen": "imatge original a resolució completa (mai una còpia reduïda)",
+    "marge": 0.1,
+    "color_marge": [
+      114,
+      114,
+      114
+    ],
+    "mida_retall": 64,
+    "quadrat": "padding gris fins a quadrat (es conserva la relació d'aspecte)",
+    "interpolacio": "INTER_AREA en reduir (INTER_LINEAR si cal ampliar)",
+    "normalitzacio": {
+      "mitjana": [
+        0.476085,
+        0.454632,
+        0.421827
+      ],
+      "desviacio": [
+        0.255551,
+        0.253603,
+        0.247437
+      ],
+      "calculada_amb": "train",
+      "n_retalls": 29732
+    },
+    "funcio": "CODI.classificacio.retalls.retallar"
+  },
+  "etiquetes": {
+    "n_classes": 12,
+    "classes": [
+      {
+        "id_coco": 1,
+        "nom_coco": "black-bishop",
+        "etiqueta": 0,
+        "nom_catala": "alfil negre",
+        "abreviatura": "AN",
+        "tipus": "alfil",
+        "color": "negre"
+      },
+      {
+        "id_coco": 2,
+        "nom_coco": "black-king",
+        "etiqueta": 1,
+        "nom_catala": "rei negre",
+        "abreviatura": "RN",
+        "tipus": "rei",
+        "color": "negre"
+      },
+      {
+        "id_coco": 3,
+        "nom_coco": "black-knight",
+        "etiqueta": 2,
+        "nom_catala": "cavall negre",
+        "abreviatura": "CN",
+        "tipus": "cavall",
+        "color": "negre"
+      },
+      {
+        "id_coco": 4,
+        "nom_coco": "black-pawn",
+        "etiqueta": 3,
+        "nom_catala": "peó negre",
+        "abreviatura": "PN",
+        "tipus": "peó",
+        "color": "negre"
+      },
+      {
+        "id_coco": 5,
+        "nom_coco": "black-queen",
+        "etiqueta": 4,
+        "nom_catala": "dama negra",
+        "abreviatura": "DN",
+        "tipus": "dama",
+        "color": "negre"
+      },
+      {
+        "id_coco": 6,
+        "nom_coco": "black-rook",
+        "etiqueta": 5,
+        "nom_catala": "torre negra",
+        "abreviatura": "TN",
+        "tipus": "torre",
+        "color": "negre"
+      },
+      {
+        "id_coco": 7,
+        "nom_coco": "white-bishop",
+        "etiqueta": 6,
+        "nom_catala": "alfil blanc",
+        "abreviatura": "AB",
+        "tipus": "alfil",
+        "color": "blanc"
+      },
+      {
+        "id_coco": 8,
+        "nom_coco": "white-king",
+        "etiqueta": 7,
+        "nom_catala": "rei blanc",
+        "abreviatura": "RB",
+        "tipus": "rei",
+        "color": "blanc"
+      },
+      {
+        "id_coco": 9,
+        "nom_coco": "white-knight",
+        "etiqueta": 8,
+        "nom_catala": "cavall blanc",
+        "abreviatura": "CB",
+        "tipus": "cavall",
+        "color": "blanc"
+      },
+      {
+        "id_coco": 10,
+        "nom_coco": "white-pawn",
+        "etiqueta": 9,
+        "nom_catala": "peó blanc",
+        "abreviatura": "PB",
+        "tipus": "peó",
+        "color": "blanc"
+      },
+      {
+        "id_coco": 11,
+        "nom_coco": "white-queen",
+        "etiqueta": 10,
+        "nom_catala": "dama blanca",
+        "abreviatura": "DB",
+        "tipus": "dama",
+        "color": "blanc"
+      },
+      {
+        "id_coco": 12,
+        "nom_coco": "white-rook",
+        "etiqueta": 11,
+        "nom_catala": "torre blanca",
+        "abreviatura": "TB",
+        "tipus": "torre",
+        "color": "blanc"
+      }
+    ]
+  },
+  "origen": {
+    "configuracio": "base_64",
+    "llavor": 42,
+    "entrenament": {
+      "epoques": 15,
+      "lr": 0.001,
+      "planificador": "cosinus",
+      "mida_lot": 128,
+      "augmentacio": null,
+      "pesos_classes": false,
+      "seleccio": "model final (última època)"
+    },
+    "particio": "RESULTATS\\particions\\manifest.csv"
+  },
+  "metriques": {
+    "validacio": {
+      "accuracy": 0.9912522274420865,
+      "macro_f1": 0.9862813164872763,
+      "n": 6173
+    },
+    "test": {
+      "accuracy": 0.9842476164156418,
+      "macro_f1": 0.9750887892551572,
+      "n": 7237,
+      "f1_per_classe": {
+        "AN": 0.9621,
+        "RN": 0.9564,
+        "CN": 0.9517,
+        "PN": 0.9918,
+        "DN": 0.9353,
+        "TN": 0.9798,
+        "AB": 0.9779,
+        "RB": 0.9817,
+        "CB": 0.9868,
+        "PB": 0.9982,
+        "DB": 0.9811,
+        "TB": 0.9981
+      }
+    }
+  }
+}

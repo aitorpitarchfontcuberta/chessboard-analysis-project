@@ -246,3 +246,29 @@ def comparar_matrius(predites: dict, referencia: dict) -> pd.DataFrame:
     t = pd.DataFrame(files)
     t["identica"] = t.caselles_iguals == 64
     return t
+
+
+def precisio_per_casella(predites: dict, referencia: dict) -> pd.Series:
+    """Percentatge de caselles correctes sobre 64 × nombre d'imatges, comparant cada matriu del sistema amb la de
+    referència (mateixa convenció que `comparar_matrius`). Separa les caselles buides i les ocupades segons la
+    referència: una casella buida és correcta si el sistema també la deixa buida; una d'ocupada, si el sistema hi
+    posa la mateixa peça (tipus + color)."""
+    n = {"total": 0, "correctes": 0, "buides": 0, "buides_ok": 0, "ocupades": 0, "ocupades_ok": 0}
+    for f, (mr, _) in referencia.items():
+        mp = predites.get(f, (np.full((8, 8), ca.BUIDA, dtype=object), None))[0]
+        buida = mr == ca.BUIDA
+        igual = mr == mp
+        n["total"] += 64
+        n["correctes"] += int(igual.sum())
+        n["buides"] += int(buida.sum())
+        n["buides_ok"] += int((buida & igual).sum())
+        n["ocupades"] += int((~buida).sum())
+        n["ocupades_ok"] += int((~buida & igual).sum())
+    return pd.Series({"imatges": len(referencia), "caselles": n["total"], "correctes": n["correctes"],
+                      "precisio": n["correctes"] / n["total"],
+                      "buides": n["buides"], "buides_correctes": n["buides_ok"],
+                      "precisio_buides": n["buides_ok"] / n["buides"],
+                      "ocupades": n["ocupades"], "ocupades_correctes": n["ocupades_ok"],
+                      "precisio_ocupades": n["ocupades_ok"] / n["ocupades"],
+                      "matrius_identiques": sum(bool((mr == predites[f][0]).all()) if f in predites else False
+                                                for f, (mr, _) in referencia.items())})

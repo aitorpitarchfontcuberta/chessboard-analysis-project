@@ -1,4 +1,4 @@
-# Dades (descarregades de Roboflow)
+# Dades (es descarreguen de Roboflow; vegeu README.md)
 DATASET/
 
 # Entorn Python
@@ -7,19 +7,42 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 
-# Pesos i sortides d'entrenament (pesats)
+# Pesos i sortides d'entrenament: només es pugen els pesos necessaris per a la inferència
+*.pt
+*.pth
+runs/
 RESULTATS/models/*
 !RESULTATS/models/.gitkeep
-runs/
+!RESULTATS/models/classificador_final/
+RESULTATS/models/classificador_final/*
+!RESULTATS/models/classificador_final/model.pt
+!RESULTATS/models/classificador_final/classificador.json
+!RESULTATS/deteccio/entrenament/best.pt
 
 # Retalls cachejats per al classificador (es regeneren des del dataset)
 RESULTATS/retalls/
 
-# Fitxers temporals de Word
-INFORME/~$*
-*.pt
-*.pth
-
 # Exportació YOLO per al detector (es regenera amb python -m CODI.deteccio.exportar_yolo)
 RESULTATS/deteccio/yolo_peces/
 RESULTATS/deteccio/*.zip
+
+# Material d'estudi intern (informe llarg i guia de l'oral)
+INFORME/informe.md
+INFORME/informe.docx
+INFORME/guia_oral.*
+INFORME/guia_oral_presentacio.docx
+
+# Fitxers de treball de la presentació
+PRESENTACIO/diapositiva_sistema.pptx
+
+# Fitxers temporals d'Office
+~$*
+
+# Figures que genera la demostració (python -m CODI.integracio.analitzar_tauler)
+*_analisi.png
+
+# Font Markdown de l'informe d'entrega (es publiquen només el .docx i el .pdf)
+INFORME/informe_AitorPitarch_MiquelNavarro.md
+
+# Materials de l'assignatura (no són nostres; no es publiquen)
+ENUNCIAT/

@@ -7805,7 +7805,7 @@ a.anchor-link {
 <h1 id="Etapa-5-%C2%B7-Integraci%C3%B3:-del-detector-a-la-matriu-8-%C3%97-8">Etapa 5 · Integració: del detector a la matriu 8 × 8<a class="anchor-link" href="#Etapa-5-%C2%B7-Integraci%C3%B3:-del-detector-a-la-matriu-8-%C3%97-8">¶</a></h1><p>Encadenem les etapes anteriors: el <strong>tauler</strong> de l'etapa 3 (cantonades i homografia H), les <strong>deteccions</strong> de l'etapa 4
 (YOLO11s, NMS 0,6, llindar 0,37) i la <strong>CNN</strong> de l'etapa 2. Per a cada detecció estimem el punt on la peça toca el
 tauler, descartem les que cauen fora, classifiquem les que queden amb retalls de la foto original i les col·loquem a
-les caselles. Requisits a <a href="../context.md">context.md</a> (etapa 5) i pla a <a href="../PLAN.md">PLAN.md</a>.</p>
+les caselles.</p>
 <table>
 <thead>
 <tr>
@@ -7848,6 +7848,10 @@ les caselles. Requisits a <a href="../context.md">context.md</a> (etapa 5) i pla
 </tr>
 <tr>
 <td>9. Conclusions</td>
+<td>fet</td>
+</tr>
+<tr>
+<td>10. Mètrica addicional: precisió per casella (no canvia cap decisió)</td>
 <td>fet</td>
 </tr>
 </tbody>
@@ -10275,13 +10279,7 @@ punt de suport o del tauler.</p>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
 <pre>Parelles detecció–anotació: 6171 · casella natural diferent: 0 · casella final diferent (després dels conflictes): 3
 Imatges amb casella final diferent: ['G078_IMG001', 'G078_IMG007']
-</pre>
-</div>
-</div>
-<div class="jp-OutputArea-child">
-<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Distància entre els dos punts de suport (caselles): mediana 0.009, percentil 99 0.047, màxim 0.130
+Distància entre els dos punts de suport (caselles): mediana 0.009, percentil 99 0.047, màxim 0.130
 Punts a la banda de frontera (&lt; 0.1): 14 de 6171
 </pre>
 </div>
@@ -12046,7 +12044,7 @@ funció que farem servir a la prova oral.</p>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Temps total 8.4 s · {'tauler': 0.84, 'deteccio': 5.07, 'classificacio': 0.05} · igual que la cadena amb memòria cau: True · deteccions 24 (memòria cau 24) 
+<pre>Temps total 10.8 s · {'tauler': 1.89, 'deteccio': 5.78, 'classificacio': 0.11} · igual que la cadena amb memòria cau: True · deteccions 24 (memòria cau 24) 
 
 </pre>
 </div>
@@ -12076,7 +12074,7 @@ funció que farem servir a la prova oral.</p>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Temps total 2.7 s · {'tauler': 0.43, 'deteccio': 0.45, 'classificacio': 0.04} · igual que la cadena amb memòria cau: False · deteccions 30 (memòria cau 30) 
+<pre>Temps total 3.4 s · {'tauler': 0.51, 'deteccio': 0.62, 'classificacio': 0.06} · igual que la cadena amb memòria cau: False · deteccions 30 (memòria cau 30) 
 
 </pre>
 </div>
@@ -12290,26 +12288,26 @@ classe dubtosa pot canviar.</p>
 </tr>
 <tr>
 <th>segons</th>
-<td>1.0600</td>
-<td>1.080</td>
+<td>1.3500</td>
+<td>1.630</td>
+<td>1.5200</td>
+<td>1.3000</td>
+<td>1.5000</td>
+<td>1.6800</td>
+<td>1.3800</td>
+<td>1.7800</td>
+<td>1.7700</td>
+<td>1.5900</td>
+<td>1.3900</td>
+<td>1.7100</td>
+<td>1.2600</td>
+<td>1.3300</td>
 <td>1.0500</td>
-<td>1.1400</td>
-<td>1.1200</td>
-<td>1.1700</td>
-<td>1.0500</td>
-<td>1.0700</td>
-<td>0.9500</td>
-<td>1.0500</td>
-<td>1.1700</td>
-<td>1.3400</td>
-<td>1.3400</td>
-<td>1.3100</td>
-<td>1.0300</td>
-<td>1.1900</td>
-<td>1.2400</td>
-<td>1.6900</td>
-<td>1.1200</td>
-<td>1.4800</td>
+<td>1.1600</td>
+<td>1.2900</td>
+<td>1.5400</td>
+<td>1.0800</td>
+<td>1.4200</td>
 </tr>
 </tbody>
 </table>
@@ -12319,7 +12317,7 @@ classe dubtosa pot canviar.</p>
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>Imatges amb la mateixa matriu: 19 de 20 · temps mitjà per imatge 1.2 s
+<pre>Imatges amb la mateixa matriu: 19 de 20 · temps mitjà per imatge 1.4 s
 </pre>
 </div>
 </div>
@@ -12335,7 +12333,7 @@ classe dubtosa pot canviar.</p>
 <p><strong>Què observem.</strong></p>
 <ul>
 <li><code>analitzar_tauler</code> encadena les quatre etapes sense memòria cau i retorna la matriu i la figura.</li>
-<li>La primera crida tarda uns 8 s perquè carrega els models. Després, <strong>≈ 1,2 s per imatge</strong> en CPU (mitjana de les 20 imatges de validació): ≈ 0,4–0,8 s el tauler, ≈ 0,5 s el detector i &lt; 0,1 s la CNN. A més, dibuixar la figura tarda uns segons més.</li>
+<li>La primera crida tarda uns segons més perquè carrega els models. Després, <strong>≈ 1–1,5 s per imatge</strong> en CPU (la mitjana de les 20 imatges de validació és a la sortida de la cel·la anterior: era 1,2 s a l'execució de referència i varia una mica entre execucions segons la càrrega de l'ordinador). La major part és el tauler i el detector (≈ 0,5 s cadascun); la CNN, &lt; 0,1 s. A més, dibuixar la figura tarda uns segons més.</li>
 <li>Les caixes no són idèntiques a les de la memòria cau (IoU mínima 0,963), perquè ara el detector no llegeix la imatge exportada en JPEG sinó la reducció feta en memòria. Tot i això, a les 20 imatges de la mostra de validació la matriu és la mateixa en <strong>19</strong>.</li>
 <li>A V19 canvia una sola casella: amb la memòria cau la CNN deia RB amb p = 0,51 (casella marcada com a dubtosa), i ara diu DB amb p = 0,98.</li>
 <li>A la imatge de test de la demostració (T05) passa el mateix amb una peça molt dubtosa (DN o CN, p ≈ 0,35 en tots dos casos).</li>
@@ -12389,6 +12387,155 @@ Les caixes imprecises (IoU &lt; 0,85) són les que perden. Hem mantingut separad
 </li>
 <li><strong>Demostració.</strong> <code>analitzar_tauler(ruta)</code> fa tot el procés en ≈ 1,2 s per imatge en CPU i dona la mateixa matriu que la cadena avaluada en 19 de 20 imatges; l'única diferència és en una casella dubtosa.</li>
 </ol>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=p10a">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h2 id="10.-M%C3%A8trica-addicional:-precisi%C3%B3-per-casella">10. Mètrica addicional: precisió per casella<a class="anchor-link" href="#10.-M%C3%A8trica-addicional:-precisi%C3%B3-per-casella">¶</a></h2><p>Afegim una mètrica que resumeix la reconstrucció 8 × 8 amb un sol número: el <strong>percentatge de caselles correctes</strong>
+sobre 64 × nombre d'imatges. Comparem cada matriu del sistema amb la <strong>matriu de referència</strong> de les seccions 5.3 i
+7.4 (caixes i classes anotades, mateix tauler i mateix punt de suport). Una casella és correcta si totes dues matrius
+hi tenen el mateix: buida a totes dues, o la mateixa peça (tipus + color). Ho separem segons la referència:</p>
+<ul>
+<li><strong>caselles buides</strong>: el sistema també la deixa buida (un error aquí és una peça sobrant);</li>
+<li><strong>caselles ocupades</strong>: el sistema hi posa la mateixa peça (un error és una peça absent o una classe equivocada).</li>
+</ul>
+<p><strong>Aquesta secció no canvia res.</strong> El sistema és el que hem fixat a la secció 6.1 (<code>sistema_final.json</code>) i les
+matrius són les mateixes que ja hem comparat a les seccions 5.3 i 7.4; només les resumim d'una altra manera.
+Ho calculem a validació com a referència i a test. Com la comparació amb la referència, aquesta xifra <strong>no mesura</strong>
+els errors del tauler ni del punt de suport, que les dues matrius comparteixen.</p>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=p10b">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [35]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">precisio_caselles</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span>
+    <span class="s2">"validació"</span><span class="p">:</span> <span class="n">ig</span><span class="o">.</span><span class="n">precisio_per_casella</span><span class="p">(</span><span class="n">ig</span><span class="o">.</span><span class="n">matrius_conjunt</span><span class="p">(</span><span class="n">peces_val</span><span class="p">),</span> <span class="n">ig</span><span class="o">.</span><span class="n">matrius_conjunt</span><span class="p">(</span><span class="n">ref_val</span><span class="p">,</span> <span class="s2">"abreviatura_pred"</span><span class="p">)),</span>
+    <span class="s2">"test"</span><span class="p">:</span> <span class="n">ig</span><span class="o">.</span><span class="n">precisio_per_casella</span><span class="p">(</span><span class="n">ig</span><span class="o">.</span><span class="n">matrius_conjunt</span><span class="p">(</span><span class="n">peces_test</span><span class="p">),</span> <span class="n">ig</span><span class="o">.</span><span class="n">matrius_conjunt</span><span class="p">(</span><span class="n">ref_test</span><span class="p">,</span> <span class="s2">"abreviatura_pred"</span><span class="p">)),</span>
+<span class="p">})</span><span class="o">.</span><span class="n">T</span>
+<span class="n">enters</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"imatges"</span><span class="p">,</span> <span class="s2">"caselles"</span><span class="p">,</span> <span class="s2">"correctes"</span><span class="p">,</span> <span class="s2">"buides"</span><span class="p">,</span> <span class="s2">"buides_correctes"</span><span class="p">,</span> <span class="s2">"ocupades"</span><span class="p">,</span> <span class="s2">"ocupades_correctes"</span><span class="p">,</span>
+          <span class="s2">"matrius_identiques"</span><span class="p">]</span>
+<span class="n">precisio_caselles</span><span class="p">[</span><span class="n">enters</span><span class="p">]</span> <span class="o">=</span> <span class="n">precisio_caselles</span><span class="p">[</span><span class="n">enters</span><span class="p">]</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">precisio_caselles</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">precisio_caselles</span><span class="o">.</span><span class="n">iterrows</span><span class="p">():</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">p</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">correctes</span><span class="p">)</span><span class="si">}</span><span class="s2"> de </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">caselles</span><span class="p">)</span><span class="si">}</span><span class="s2"> caselles correctes (</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">precisio</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2">)"</span>
+          <span class="sa">f</span><span class="s2">" · buides </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">buides_correctes</span><span class="p">)</span><span class="si">}</span><span class="s2"> de </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">buides</span><span class="p">)</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">precisio_buides</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2">)"</span>
+          <span class="sa">f</span><span class="s2">" · ocupades </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">ocupades_correctes</span><span class="p">)</span><span class="si">}</span><span class="s2"> de </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">ocupades</span><span class="p">)</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">precisio_ocupades</span><span class="si">:</span><span class="s2">.2%</span><span class="si">}</span><span class="s2">)"</span>
+          <span class="sa">f</span><span class="s2">" · fracció de caselles buides </span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">buides</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">r</span><span class="o">.</span><span class="n">caselles</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2">"</span>
+          <span class="sa">f</span><span class="s2">" · matrius idèntiques </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">matrius_identiques</span><span class="p">)</span><span class="si">}</span><span class="s2"> de </span><span class="si">{</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">imatges</span><span class="p">)</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">matrius_identiques</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">r</span><span class="o">.</span><span class="n">imatges</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedHTML jp-OutputArea-output" data-mime-type="text/html" tabindex="0">
+<div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>imatges</th>
+<th>caselles</th>
+<th>correctes</th>
+<th>precisio</th>
+<th>buides</th>
+<th>buides_correctes</th>
+<th>precisio_buides</th>
+<th>ocupades</th>
+<th>ocupades_correctes</th>
+<th>precisio_ocupades</th>
+<th>matrius_identiques</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>validació</th>
+<td>302</td>
+<td>19328</td>
+<td>19260</td>
+<td>0.9965</td>
+<td>13165</td>
+<td>13162</td>
+<td>0.9998</td>
+<td>6163</td>
+<td>6098</td>
+<td>0.9895</td>
+<td>266</td>
+</tr>
+<tr>
+<th>test</th>
+<td>304</td>
+<td>19456</td>
+<td>19330</td>
+<td>0.9935</td>
+<td>12244</td>
+<td>12239</td>
+<td>0.9996</td>
+<td>7212</td>
+<td>7091</td>
+<td>0.9832</td>
+<td>224</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>validació: 19260 de 19328 caselles correctes (99.65%) · buides 13162 de 13165 (99.98%) · ocupades 6098 de 6163 (98.95%) · fracció de caselles buides 68.1% · matrius idèntiques 266 de 302 (88.1%)
+test: 19330 de 19456 caselles correctes (99.35%) · buides 12239 de 12244 (99.96%) · ocupades 7091 de 7212 (98.32%) · fracció de caselles buides 62.9% · matrius idèntiques 224 de 304 (73.7%)
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=p10c">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p><strong>Què observem.</strong></p>
+<ul>
+<li>A test, <strong>el 99,35 % de les caselles</strong> (19.330 de 19.456) coincideixen amb la referència; a validació, el 99,65 % (19.260 de 19.328). Són les mateixes xifres de «caselles iguals» de les seccions 5.3 i 7.4: la mètrica només les resumeix i no canvia cap resultat.</li>
+<li><strong>Les caselles buides gairebé sempre són correctes</strong> (99,96 % a test: només 5 peces sobrants en 12.244 caselles buides). L'error es concentra a les <strong>ocupades</strong> (98,32 % a test): 119 classes equivocades i 2 peces absents en 7.212 caselles. És el mateix que dèiem a la secció 7.3: la major part dels errors del sistema són de classificació.</li>
+<li>La referència té menys caselles ocupades (7.212 a test) que peces anotades (7.237) perquè hi apliquem el mateix filtre i les mateixes regles de casella que al sistema.</li>
+<li>Com que el 62,9 % de les caselles de test són buides i és fàcil encertar-les, la precisió per casella surt molt alta. Les xifres més exigents són la precisió sobre les caselles ocupades i el percentatge de matrius idèntiques (73,7 % a test, 88,1 % a validació).</li>
+<li>Com tota la comparació amb la referència, aquesta xifra <strong>no veu els errors del tauler</strong>: V14 i T19 tenen el quadrilàter desplaçat (seccions 6 i 7.6), però la matriu de V14 és idèntica a la de referència i la de T19 només en difereix en una casella.</li>
+</ul>
 </div>
 </div>
 </div>

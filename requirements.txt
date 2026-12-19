@@ -1,23 +1,19 @@
-# Entorn: Python 3.12 (CPU). Instal·lació:
-#   python -m venv .venv
-#   .venv\Scripts\python -m pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cpu
-#   .venv\Scripts\python -m pip install -r requirements.txt
+# Python 3.12 (CPU). Instal·lació: vegeu README.md. Primer cal instal·lar torch i torchvision des de l'índex de CPU:
+#   python -m pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cpu
+#   python -m pip install -r requirements.txt
 torch==2.14.1
-torchvision==0.29.1
+torchvision==0.29.1       # dependència d'ultralytics; es fixa aquí perquè vingui de l'índex de CPU
 numpy==2.5.4
 pandas==3.1.0
 matplotlib==3.11.2
-seaborn==0.13.2
 opencv-python==5.0.0.93
-scikit-learn==1.9.1
-scikit-image==0.26.0
-scipy==1.18.1          # assignació òptima de caselles (etapa 5, linear_sum_assignment)
+scikit-learn==1.9.1       # mètriques de classificació i k-means de les famílies de línies (etapa 3)
+scipy==1.18.1             # assignació òptima de caselles (etapa 5, linear_sum_assignment)
+joblib==1.6.0             # paral·lelisme dels retalls i de la classificació de deteccions
 pillow==13.0.0
-tqdm==4.70.1
-jupyterlab==4.6.4
+ultralytics==8.4.239      # detector YOLO11s (etapa 4): inferència en CPU; l'entrenament es fa a Colab amb la mateixa versió
+python-docx==1.2.0        # generació dels informes en Word
+jupyterlab==4.6.4         # notebooks (inclou nbconvert)
 ipykernel==7.4.0
-ipywidgets==8.1.9
-python-docx==1.2.0   # generació de INFORME/informe.docx
-ultralytics==8.4.239  # detector YOLO11s (etapa 4): inferència en CPU; l'entrenament es fa a Colab amb la mateixa versió
-# Només Windows: runtime de Visual C++ (cal copiar les DLL a torch/lib, veure README.md)
+# Només Windows: runtime de Visual C++ (si torch falla amb WinError 1114, vegeu README.md)
 msvc-runtime; sys_platform == "win32"

@@ -1,10 +1,13 @@
-"""Genera INFORME/informe.docx a partir d'INFORME/informe.md.
+"""Genera un document Word (i, opcionalment, PDF) a partir d'un fitxer Markdown.
 
-La font de l'informe és el Markdown (fàcil d'editar i de versionar amb git); el Word es regenera sempre
+La font de cada document és el Markdown (fàcil d'editar i de versionar amb git); el Word es regenera sempre
 des d'aquí. No editeu el .docx a mà: els canvis es perdrien en la següent generació.
 
 Ús (des de l'arrel del projecte):
-    .venv\\Scripts\\python -m CODI.informe.generar_informe
+    python -m CODI.informe.generar_informe <font.md> [<sortida.docx>] [--pdf]
+Sense arguments, genera el .docx de l'informe de treball (INFORME/informe.md) o, si no hi és, el de
+l'informe d'entrega (INFORME/informe_AitorPitarch_MiquelNavarro.md). Amb --pdf, també exporta el PDF
+(amb Microsoft Word a Windows o, si no hi és, amb LibreOffice), que actualitza l'índex i els números de pàgina.
 
 Markdown admès (subconjunt deliberadament petit):
     Bloc inicial de metadades entre línies '---' (titol, subtitol, autors, assignatura, centre, curs,
@@ -38,8 +41,10 @@ from docx.shared import Cm, Pt, RGBColor
 from PIL import Image
 
 ARREL = Path(__file__).resolve().parents[2]
-FONT_MD = ARREL / "INFORME" / "informe.md"
-SORTIDA = ARREL / "INFORME" / "informe.docx"
+# Per defecte: l'informe llarg de treball si hi és (no es publica al repositori); si no, l'informe d'entrega
+FONT_MD = next((f for f in [ARREL / "INFORME" / "informe.md", ARREL / "INFORME" / "informe_AitorPitarch_MiquelNavarro.md"]
+                if f.exists()), ARREL / "INFORME" / "informe.md")
+SORTIDA = FONT_MD.with_suffix(".docx")
 
 COLOR_TITOL = RGBColor(0x1F, 0x3A, 0x5F)
 COLOR_REQUADRE = "EAF1F8"
@@ -214,9 +219,13 @@ def taula(doc, files):
         pesos.append(min(max(max(llargs + [0]), 10), 40))
     amplades = [Cm(AMPLADA_UTIL_CM * p / sum(pesos)) for p in pesos]
     for i, fila in enumerate([capcalera] + cos):
+        # la taula no es parteix entre pàgines (si hi cap): cap fila no es divideix i cada fila va amb la següent
+        tr_pr = t.rows[i]._tr.get_or_add_trPr()
+        no_partir = OxmlElement("w:cantSplit"); tr_pr.append(no_partir)
         for j in range(len(capcalera)):
             cel = t.rows[i].cells[j]; cel.width = amplades[j]
             par = cel.paragraphs[0]; par.paragraph_format.space_after = Pt(0)
+            par.paragraph_format.keep_with_next = i < len(cos)
             afegir_text(par, fila[j] if j < len(fila) else "", mida=Pt(9.5))
             if i == 0:
                 for run in par.runs:
@@ -331,11 +340,15 @@ def generar(font=FONT_MD, sortida=SORTIDA):
 
     def buidar():
         if paragraf:
-            afegir_text(doc.add_paragraph(), " ".join(paragraf)); paragraf.clear()
+            text = " ".join(paragraf)
+            p = doc.add_paragraph()
+            if text.startswith("*Taula"):                # el peu d'una taula va a la mateixa pàgina que la taula
+                p.paragraph_format.keep_with_next = True
+            afegir_text(p, text); paragraf.clear()
 
     while i < len(linies):
         l = linies[i]
-        if l.startswith("<!--"):                         # comentaris (notes per a Claude Code)
+        if l.startswith("<!--"):                         # comentaris HTML: no es mostren al document
             while "-->" not in linies[i]:
                 i += 1
             i += 1; continue
@@ -401,7 +414,35 @@ def generar(font=FONT_MD, sortida=SORTIDA):
     return sortida
 
 
+def exportar_pdf(docx, pdf=None) -> Path:
+    """Converteix el .docx a PDF. Fa servir Microsoft Word (Windows) si hi és, i si no, LibreOffice (soffice)."""
+    import shutil
+    import subprocess
+    docx = Path(docx).resolve()
+    pdf = Path(pdf).resolve() if pdf else docx.with_suffix(".pdf")
+    if sys.platform == "win32" and shutil.which("powershell"):
+        script = (
+            "$w = New-Object -ComObject Word.Application; $w.Visible = $false; "
+            f"$d = $w.Documents.Open('{docx}', $false, $true); "
+            "$d.Fields.Update() | Out-Null; if ($d.TablesOfContents.Count -gt 0) { $d.TablesOfContents(1).Update() }; "
+            f"$d.ExportAsFixedFormat('{pdf}', 17); $d.Close($false); $w.Quit()")
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", script], capture_output=True, text=True)
+        if r.returncode == 0 and pdf.exists():
+            return pdf
+    soffice = shutil.which("soffice") or shutil.which("libreoffice")
+    if soffice is None:
+        raise RuntimeError("Per exportar a PDF cal Microsoft Word (Windows) o LibreOffice (soffice)")
+    subprocess.run([soffice, "--headless", "--convert-to", "pdf", "--outdir", str(pdf.parent), str(docx)], check=True)
+    sortida_lo = pdf.parent / (docx.stem + ".pdf")
+    if sortida_lo != pdf:
+        sortida_lo.replace(pdf)
+    return pdf
+
+
 if __name__ == "__main__":
-    font = Path(sys.argv[1]) if len(sys.argv) > 1 else FONT_MD
-    sortida = Path(sys.argv[2]) if len(sys.argv) > 2 else SORTIDA
-    print("Informe generat a", generar(font, sortida))
+    arguments = [a for a in sys.argv[1:] if a != "--pdf"]
+    font = Path(arguments[0]) if arguments else FONT_MD
+    sortida = Path(arguments[1]) if len(arguments) > 1 else (font.with_suffix(".docx") if arguments else SORTIDA)
+    print("Document generat a", generar(font, sortida))
+    if "--pdf" in sys.argv[1:]:
+        print("PDF generat a", exportar_pdf(sortida))
