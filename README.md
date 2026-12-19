@@ -70,10 +70,8 @@ RESULTATS/
   integracio/      Paràmetres finals de la integració i resultats del sistema
   historials/      Historials d'entrenament de la CNN
   figures/         Figures dels notebooks i de l'informe
-INFORME/         Informe d'entrega (Markdown, Word i PDF) i notebooks exportats en HTML (INFORME/notebooks/)
-PRESENTACIO/     Diapositives de la presentació
+INFORME/         Informe d'entrega (PDF), diapositives de la presentació i notebooks exportats en HTML (INFORME/notebooks/)
 exemples/        Tres fotos de test per provar la demostració
-ENUNCIAT/        Enunciat de l'assignatura
 ```
 
 ## Instal·lació (CPU)
@@ -177,9 +175,8 @@ es llegeix dels resultats desats a `RESULTATS/` i no es torna a calcular.
 
 ## Documents
 
-- [Informe d'entrega (PDF)](INFORME/informe_AitorPitarch_MiquelNavarro.pdf), també en
-  [Word](INFORME/informe_AitorPitarch_MiquelNavarro.docx).
-- [Diapositives de la presentació](PRESENTACIO/presentacio_PIV.pptx).
+- [Informe d'entrega (PDF)](INFORME/informe_AitorPitarch_MiquelNavarro.pdf).
+- [Diapositives de la presentació](INFORME/presentacio_AitorPitarch_MiquelNavarro.pptx).
 - Notebooks exportats en HTML, amb totes les sortides: [01 · dades](INFORME/notebooks/01_preparacio_dades.html),
   [02 · classificació](INFORME/notebooks/02_classificacio_peces.html),
   [03 · tauler](INFORME/notebooks/03_localitzacio_tauler.html),
@@ -206,4 +203,3 @@ redactar esborranys; les decisions, l'avaluació i la interpretació dels result
   modificar (vegeu-ne l'atribució al README de la carpeta).
 - **Biblioteques:** PyTorch, OpenCV, NumPy, pandas, scikit-learn, SciPy, Matplotlib, Pillow, python-docx i Jupyter.
 - **Mètodes:** Canny (1986), transformada de Hough (Duda i Hart, 1972), algorisme hongarès (Kuhn, 1955).
-- L'enunciat d'`ENUNCIAT/` és material de l'assignatura i no queda cobert per la llicència MIT.
